@@ -1,17 +1,18 @@
 import { Router } from 'express';
 import { NotFoundError } from '@/lib/errors';
 import { currentUser, requireAuth } from '@/middleware/auth';
+import { authRateLimit } from '@/middleware/rate-limit';
 import { loginSchema, registerSchema } from './auth.schemas';
 import * as auth from './auth.service';
 
 export const authRouter = Router();
 
-authRouter.post('/register', async (req, res) => {
+authRouter.post('/register', authRateLimit, async (req, res) => {
   const { email, password } = registerSchema.parse(req.body);
   res.status(201).json(await auth.register(email, password));
 });
 
-authRouter.post('/login', async (req, res) => {
+authRouter.post('/login', authRateLimit, async (req, res) => {
   const { email, password } = loginSchema.parse(req.body);
   res.json(await auth.login(email, password));
 });

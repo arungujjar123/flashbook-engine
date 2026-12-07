@@ -22,10 +22,12 @@ async function pendingBooking() {
   const { show, seatIds } = await createShowOnSale();
   const hold = await request(app)
     .post(`/shows/${show.id}/holds`)
+    .set('Idempotency-Key', crypto.randomUUID())
     .set('Authorization', alice.auth)
     .send({ seatIds: seatIds.slice(0, 2) });
   const booking = await request(app)
     .post('/bookings')
+    .set('Idempotency-Key', crypto.randomUUID())
     .set('Authorization', alice.auth)
     .send({ holdId: hold.body.id });
   return {
@@ -185,6 +187,7 @@ describe('payment after the hold expired', () => {
     expect(await expireHold(holdId)).toBe(true);
     const bobHold = await request(app)
       .post(`/shows/${show.id}/holds`)
+      .set('Idempotency-Key', crypto.randomUUID())
       .set('Authorization', bob.auth)
       .send({ seatIds: [seatIds[0]] });
     expect(bobHold.status).toBe(201);

@@ -68,15 +68,15 @@ Get correctness right first, using only the database. Redis comes next.
 ## Phase 3: Redis, background jobs, idempotency (week 2, second half)
 
 **Tasks**
-- [ ] `lua/hold-seats.lua`: all-or-nothing `SET NX EX` across seats; `lua/release-seats.lua`
+- [x] `lua/hold-seats.lua`: all-or-nothing `SET NX EX` across seats; `lua/release-seats.lua`
       deletes keys only if the value still equals this hold id
-- [ ] Put the Redis check in front of the Postgres hold; on Postgres failure, release the Redis keys
-- [ ] BullMQ queue `holds`; `expire-hold` delayed job added on hold creation (jobId = holdId), removed on payment
-- [ ] `src/worker.ts`: processes `expire-hold`; repeatable job for the reconciliation sweep every minute
-- [ ] Seat-map cache (Redis hash, 30 s TTL, updated after every state change)
-- [ ] Idempotency middleware for `POST /holds` and `POST /bookings` (section 6)
-- [ ] Rate-limit middleware (sliding window Lua script, per user + per IP)
-- [ ] Tests: hold expires and seats come back; duplicate request returns the same reply; rate limit returns 429;
+- [x] Put the Redis check in front of the Postgres hold; on Postgres failure, release the Redis keys
+- [x] BullMQ queue `holds`; `expire-hold` delayed job added on hold creation (jobId = holdId), removed on payment
+- [x] `src/worker.ts`: processes `expire-hold`; repeatable job for the reconciliation sweep every minute
+- [x] Seat-map cache (Redis hash, 30 s TTL, updated after every state change)
+- [x] Idempotency middleware for `POST /holds` and `POST /bookings` (section 6)
+- [x] Rate-limit middleware (sliding window Lua script, per user + per IP)
+- [x] Tests: hold expires and seats come back; duplicate request returns the same reply; rate limit returns 429;
       killing the worker and flushing Redis still ends in a correct state after the sweep
 
 **Done when:** a hold that is never paid frees its seats in about 5 minutes (use 10 s in tests), and

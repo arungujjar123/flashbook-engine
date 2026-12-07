@@ -20,7 +20,11 @@ beforeEach(async () => {
 afterEach(() => jest.restoreAllMocks());
 
 const hold = (user: TestUser, showId: string, seatIds: string[]) =>
-  request(app).post(`/shows/${showId}/holds`).set('Authorization', user.auth).send({ seatIds });
+  request(app)
+    .post(`/shows/${showId}/holds`)
+    .set('Idempotency-Key', crypto.randomUUID())
+    .set('Authorization', user.auth)
+    .send({ seatIds });
 
 const lockKeys = (showId: string, seatIds: string[]) =>
   seatIds.map((id) => seatLockKey(showId, id));
@@ -86,6 +90,7 @@ describe('Redis seat locks', () => {
     const paid = await hold(alice, show.id, [seatIds[2]!]);
     const booking = await request(app)
       .post('/bookings')
+      .set('Idempotency-Key', crypto.randomUUID())
       .set('Authorization', alice.auth)
       .send({ holdId: paid.body.id });
     await sendWebhook(app, {
@@ -154,6 +159,7 @@ describe('seat map cache', () => {
     const paid = await hold(alice, show.id, [seatIds[3]!]);
     const booking = await request(app)
       .post('/bookings')
+      .set('Idempotency-Key', crypto.randomUUID())
       .set('Authorization', alice.auth)
       .send({ holdId: paid.body.id });
     await sendWebhook(app, {

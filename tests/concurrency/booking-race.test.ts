@@ -27,7 +27,11 @@ afterAll(async () => {
 beforeEach(resetDatabase);
 
 const holdRequest = (auth: string, showId: string, seatIds: string[]) =>
-  request(server).post(`/shows/${showId}/holds`).set('Authorization', auth).send({ seatIds });
+  request(server)
+    .post(`/shows/${showId}/holds`)
+    .set('Idempotency-Key', crypto.randomUUID())
+    .set('Authorization', auth)
+    .send({ seatIds });
 
 async function expectNoViolations() {
   expect(await findInvariantViolations(prisma)).toEqual([]);
@@ -104,6 +108,7 @@ it('full flow under contention: one buyer per seat pair, duplicate webhooks, one
   const winner = users[winnerIndex]!;
   const booking = await request(server)
     .post('/bookings')
+    .set('Idempotency-Key', crypto.randomUUID())
     .set('Authorization', winner.auth)
     .send({ holdId: holds[winnerIndex]!.body.id });
   expect(booking.status).toBe(201);
@@ -143,6 +148,7 @@ it('payment and expiry racing for the same hold: exactly one of them wins, consi
       const hold = await holdRequest(user.auth, show.id, [seatIds[i]!]);
       const booking = await request(server)
         .post('/bookings')
+        .set('Idempotency-Key', crypto.randomUUID())
         .set('Authorization', user.auth)
         .send({ holdId: hold.body.id });
       const [webhook, expired] = await Promise.all([

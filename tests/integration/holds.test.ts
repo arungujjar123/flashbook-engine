@@ -17,7 +17,11 @@ beforeEach(async () => {
 afterAll(() => prisma.$disconnect());
 
 const hold = (user: TestUser, showId: string, seatIds: string[]) =>
-  request(app).post(`/shows/${showId}/holds`).set('Authorization', user.auth).send({ seatIds });
+  request(app)
+    .post(`/shows/${showId}/holds`)
+    .set('Idempotency-Key', crypto.randomUUID())
+    .set('Authorization', user.auth)
+    .send({ seatIds });
 
 const seatStatuses = async (ids: string[]) =>
   (await prisma.showSeat.findMany({ where: { id: { in: ids } }, orderBy: { id: 'asc' } })).map(
@@ -106,7 +110,13 @@ describe('POST /shows/:id/holds', () => {
 
   it('requires authentication and an existing show', async () => {
     const { seatIds } = await createShowOnSale();
-    expect((await request(app).post(`/shows/${crypto.randomUUID()}/holds`)).status).toBe(401);
+    expect(
+      (
+        await request(app)
+          .post(`/shows/${crypto.randomUUID()}/holds`)
+          .set('Idempotency-Key', crypto.randomUUID())
+      ).status,
+    ).toBe(401);
     expect((await hold(alice, crypto.randomUUID(), [seatIds[0]!])).status).toBe(404);
   });
 });
