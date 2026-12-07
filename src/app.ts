@@ -3,7 +3,10 @@ import { pinoHttp } from 'pino-http';
 import { logger } from '@/lib/logger';
 import { requestId } from '@/middleware/request-id';
 import { errorHandler, notFound } from '@/middleware/error-handler';
+import { authRouter } from '@/modules/auth/auth.router';
+import { adminRouter, eventsRouter } from '@/modules/catalog/catalog.router';
 import { healthRouter } from '@/modules/health/health.router';
+import { showsRouter } from '@/modules/seats/seats.router';
 
 export function createApp() {
   const app = express();
@@ -20,6 +23,10 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/health', healthRouter);
+  app.use('/auth', authRouter);
+  app.use('/admin', adminRouter);
+  app.use('/events', eventsRouter);
+  app.use('/shows', showsRouter);
 
   app.use(notFound);
   app.use(errorHandler);

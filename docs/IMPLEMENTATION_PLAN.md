@@ -11,13 +11,13 @@ how the project was built, which recruiters and interviewers do look at.
 ## Phase 0: Project setup (day 1–2)
 
 **Tasks**
-- [ ] `npm init`, TypeScript (strict), ESLint + Prettier, `tsx` for dev, path aliases
-- [ ] `docker-compose.yml` with Postgres 16 and Redis 7 (named volumes, health checks)
-- [ ] `src/config` that reads env vars with zod and fails fast on missing ones; `.env.example`
-- [ ] `lib/logger.ts` (pino), `lib/prisma.ts`, `lib/redis.ts`
-- [ ] Express app with request-id middleware, error handler, `GET /health` (checks Postgres + Redis)
-- [ ] Jest set up with one passing test
-- [ ] GitHub Actions: install, lint, typecheck, test (Postgres + Redis as service containers)
+- [x] `npm init`, TypeScript (strict), ESLint + Prettier, `tsx` for dev, path aliases
+- [x] `docker-compose.yml` with Postgres 16 and Redis 7 (named volumes, health checks)
+- [x] `src/config` that reads env vars with zod and fails fast on missing ones; `.env.example`
+- [x] `lib/logger.ts` (pino), `lib/prisma.ts`, `lib/redis.ts`
+- [x] Express app with request-id middleware, error handler, `GET /health` (checks Postgres + Redis)
+- [x] Jest set up with one passing test
+- [x] GitHub Actions: install, lint, typecheck, test (Postgres + Redis as service containers)
 
 **Done when:** `docker compose up -d && npm run dev` starts the API, `/health` returns 200, CI is green.
 
@@ -26,18 +26,18 @@ how the project was built, which recruiters and interviewers do look at.
 ## Phase 1: Data model, auth, catalogue (day 3–5)
 
 **Tasks**
-- [ ] Prisma schema for every table in ARCHITECTURE.md section 4, including:
+- [x] Prisma schema for every table in ARCHITECTURE.md section 4, including:
   - unique (show_id, seat_id) on `show_seats`
   - unique `show_seat_id` on `booking_seats`
   - unique `provider_ref` on `payments`, unique `hold_id` on `bookings`
   - index (show_id, status) on `show_seats`
-- [ ] First migration
-- [ ] `prisma/seed.ts`: 1 admin, 50 users, 1 venue with 500 seats (rows A–T × 25, 3 tiers), 1 event, 2 shows
-- [ ] Auth module: register, login, JWT middleware, `requireRole('ADMIN')`
-- [ ] Admin APIs: create venue (with seat layout), event, show. Creating a show bulk-inserts its `show_seats`
-- [ ] Public APIs: list events, list shows, `GET /shows/:id/seats` (straight from Postgres for now)
-- [ ] zod validation on every request body; consistent error shape
-- [ ] Integration tests for auth and catalogue
+- [x] First migration
+- [x] `prisma/seed.ts`: 1 admin, 50 users, 1 venue with 500 seats (rows A–T × 25, 3 tiers), 1 event, 2 shows
+- [x] Auth module: register, login, JWT middleware, `requireRole('ADMIN')`
+- [x] Admin APIs: create venue (with seat layout), event, show. Creating a show bulk-inserts its `show_seats`
+- [x] Public APIs: list events, list shows, `GET /shows/:id/seats` (straight from Postgres for now)
+- [x] zod validation on every request body; consistent error shape
+- [x] Integration tests for auth and catalogue
 
 **Done when:** after `npm run seed` you can log in and fetch a 500-seat map; tests pass.
 

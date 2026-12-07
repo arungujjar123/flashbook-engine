@@ -3,6 +3,7 @@ import { loadConfig } from '@/config';
 const validEnv = {
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
   REDIS_URL: 'redis://localhost:6379',
+  JWT_SECRET: 'x'.repeat(32),
 };
 
 describe('loadConfig', () => {
@@ -15,6 +16,10 @@ describe('loadConfig', () => {
 
   it('fails fast when a required variable is missing', () => {
     expect(() => loadConfig({ REDIS_URL: validEnv.REDIS_URL })).toThrow(/DATABASE_URL/);
+  });
+
+  it('rejects a short JWT secret', () => {
+    expect(() => loadConfig({ ...validEnv, JWT_SECRET: 'short' })).toThrow(/JWT_SECRET/);
   });
 
   it('rejects a URL with the wrong protocol', () => {
