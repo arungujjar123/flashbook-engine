@@ -1,14 +1,9 @@
 import request from 'supertest';
 import { createApp } from '@/app';
-import { prisma } from '@/lib/prisma';
-import { redis } from '@/lib/redis';
 
 // Integration test: needs Postgres and Redis running (`docker compose up -d`, or CI service containers).
 describe('GET /health', () => {
   const app = createApp();
-
-  beforeAll(() => redis.connect());
-  afterAll(() => Promise.all([prisma.$disconnect(), redis.quit()]));
 
   it('returns 200 when Postgres and Redis are up', async () => {
     const res = await request(app).get('/health');

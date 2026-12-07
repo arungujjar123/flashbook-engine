@@ -4,11 +4,15 @@ import type { AppError } from '@/lib/errors';
 import { BadRequestError, ConflictError, NotFoundError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { type Tx, TX_OPTIONS, lockHold } from '@/lib/tx';
+import { releaseSeats, reserveSeats } from '@/modules/seats/seat-locks';
+import { type SeatChange, syncSeatsToRedis } from '@/modules/seats/seat-sync';
 
 /**
- * Holds seats for one user. Correctness comes only from Postgres here (docs/ARCHITECTURE.md 5.2):
- * a conditional UPDATE flips seats AVAILABLE -> HELD, and the affected row count tells us whether
- * we got every seat. Phase 3 puts a Redis Lua check in front of this to reject losers early.
+ * Holds seats for one user, in two layers (docs/ARCHITECTURE.md 5.2):
+ *   1. Redis Lua script: all-or-nothing SET NX across the seats. Losers stop here and never
+ *      touch Postgres.
+ *   2. Postgres: a conditional UPDATE flips seats AVAILABLE -> HELD; the affected row count must
+ *      equal the request. This is the real guarantee and still holds if Redis is wrong or down.
  */
 export async function createHold(userId: string, showId: string, seatIds: string[]) {
   const show = await prisma.show.findUnique({
@@ -27,8 +31,16 @@ export async function createHold(userId: string, showId: string, seatIds: string
   const holdId = randomUUID();
   const expiresAt = new Date(now.getTime() + config.HOLD_TTL_SECONDS * 1000);
 
+  const reserved = await reserveSeats(showId, holdId, seatIds, config.HOLD_TTL_SECONDS);
+  if (!reserved.ok) {
+    throw new ConflictError('SEAT_UNAVAILABLE', 'One or more seats are no longer available', {
+      unavailableSeatIds: reserved.takenSeatIds,
+    });
+  }
+
+  let hold: Awaited<ReturnType<typeof getHoldDetails>>;
   try {
-    return await prisma.$transaction(async (tx) => {
+    hold = await prisma.$transaction(async (tx) => {
       await tx.hold.create({ data: { id: holdId, userId, showId, expiresAt } });
 
       // Lock the requested rows in a fixed order (ORDER BY id) so two overlapping multi-seat
@@ -52,9 +64,14 @@ export async function createHold(userId: string, showId: string, seatIds: string
       return getHoldDetails(tx, holdId);
     }, TX_OPTIONS);
   } catch (err) {
+    // Postgres said no (or failed): give the Redis locks back so the seats are not blocked.
+    await releaseSeats(showId, holdId, seatIds);
     if (err instanceof SeatsUnavailable) throw await explainUnavailable(showId, seatIds);
     throw err;
   }
+
+  await syncSeatsToRedis({ showId, holdId, seatIds, status: 'HELD' });
+  return hold;
 }
 
 class SeatsUnavailable extends Error {}
@@ -124,41 +141,54 @@ export async function getHoldForUser(userId: string, holdId: string) {
 
 /**
  * Ends an ACTIVE hold: its seats go back to AVAILABLE and a booking still waiting for payment
- * expires. Must run inside a transaction that has already locked the hold row.
- * Used for early release (RELEASED) and, from Phase 3, by the expiry job (EXPIRED).
+ * expires. Must run inside a transaction that has already locked the hold row. Returns the
+ * freed seats; pass them to syncSeatsToRedis after the commit.
  */
-export async function endHoldLocked(tx: Tx, holdId: string, status: 'RELEASED' | 'EXPIRED') {
-  await tx.$executeRaw`
+export async function endHoldLocked(
+  tx: Tx,
+  hold: { id: string; showId: string },
+  status: 'RELEASED' | 'EXPIRED',
+): Promise<SeatChange> {
+  const freed = await tx.$queryRaw<{ id: string }[]>`
     UPDATE show_seats
     SET status = 'AVAILABLE', hold_id = NULL, version = version + 1
-    WHERE hold_id = ${holdId}::uuid AND status = 'HELD'`;
-  await tx.hold.update({ where: { id: holdId }, data: { status } });
+    WHERE hold_id = ${hold.id}::uuid AND status = 'HELD'
+    RETURNING id`;
+  await tx.hold.update({ where: { id: hold.id }, data: { status } });
   await tx.booking.updateMany({
-    where: { holdId, status: 'PENDING_PAYMENT' },
+    where: { holdId: hold.id, status: 'PENDING_PAYMENT' },
     data: { status: 'EXPIRED' },
   });
+  return {
+    showId: hold.showId,
+    holdId: hold.id,
+    seatIds: freed.map((row) => row.id),
+    status: 'AVAILABLE',
+  };
 }
 
 export async function releaseHold(userId: string, holdId: string) {
-  await prisma.$transaction(async (tx) => {
+  const change = await prisma.$transaction(async (tx) => {
     const hold = await lockHold(tx, holdId);
     if (!hold || hold.userId !== userId) throw new NotFoundError('Hold not found');
     if (hold.status !== 'ACTIVE') {
       throw new ConflictError('HOLD_NOT_ACTIVE', `Hold is already ${hold.status.toLowerCase()}`);
     }
-    await endHoldLocked(tx, holdId, 'RELEASED');
+    return endHoldLocked(tx, hold, 'RELEASED');
   }, TX_OPTIONS);
+  await syncSeatsToRedis(change);
 }
 
 /**
  * Expires one hold if it is still ACTIVE; a no-op otherwise, so it is safe to run twice.
- * Phase 3's delayed job and reconciliation sweep call this.
+ * The delayed expiry job and the reconciliation sweep call this.
  */
 export async function expireHold(holdId: string): Promise<boolean> {
-  return prisma.$transaction(async (tx) => {
+  const change = await prisma.$transaction(async (tx) => {
     const hold = await lockHold(tx, holdId);
-    if (!hold || hold.status !== 'ACTIVE') return false;
-    await endHoldLocked(tx, holdId, 'EXPIRED');
-    return true;
+    if (!hold || hold.status !== 'ACTIVE') return null;
+    return endHoldLocked(tx, hold, 'EXPIRED');
   }, TX_OPTIONS);
+  await syncSeatsToRedis(change);
+  return change !== null;
 }
