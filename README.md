@@ -67,6 +67,24 @@ Errors always look like `{ "error": { "code", "message", "details?", "requestId"
 Set `MOCK_GATEWAY_FAILURE_RATE` / `MOCK_GATEWAY_DUPLICATE_RATE` to make the gateway fail
 payments or send duplicate webhooks.
 
+**Safe retries.** `POST /shows/:id/holds` and `POST /bookings` require an `Idempotency-Key`
+header (8–128 of `A-Z a-z 0-9 _ -`, e.g. a UUID). Retrying with the same key and body returns
+the original reply with `Idempotent-Replayed: true`; a different body gets `422`, and a retry
+while the first request is still running gets `409 REQUEST_IN_PROGRESS`.
+
+**Rate limits.** Booking writes are limited per user (`RATE_LIMIT_USER_MAX`) and per IP
+(`RATE_LIMIT_IP_MAX`); login and register per IP (`RATE_LIMIT_AUTH_MAX`), all per
+`RATE_LIMIT_WINDOW_SECONDS`. Over the limit: `429` with `Retry-After`.
+
+### How a hold works under load
+
+1. A Redis Lua script locks every requested seat at once or none (`hold:{showId}:seatId`).
+   Losers get `409` here without touching Postgres.
+2. Postgres flips the seats `AVAILABLE → HELD` with a conditional `UPDATE`; this is the real
+   guarantee and still holds if Redis is wrong or down.
+3. The seat map is served from Redis and updated after each commit (`X-Cache: HIT`).
+4. A BullMQ delayed job expires the hold; a sweep catches holds whose job was lost.
+
 ## Scripts
 
 | Script                                                        | What it does                                        |

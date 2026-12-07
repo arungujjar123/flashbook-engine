@@ -19,6 +19,7 @@ async function holdSeats(user: TestUser, count = 2) {
   const { show, seatIds } = await createShowOnSale();
   const res = await request(app)
     .post(`/shows/${show.id}/holds`)
+    .set('Idempotency-Key', crypto.randomUUID())
     .set('Authorization', user.auth)
     .send({ seatIds: seatIds.slice(0, count) });
   expect(res.status).toBe(201);
@@ -26,7 +27,11 @@ async function holdSeats(user: TestUser, count = 2) {
 }
 
 const checkout = (user: TestUser, holdId: string) =>
-  request(app).post('/bookings').set('Authorization', user.auth).send({ holdId });
+  request(app)
+    .post('/bookings')
+    .set('Idempotency-Key', crypto.randomUUID())
+    .set('Authorization', user.auth)
+    .send({ holdId });
 
 describe('POST /bookings', () => {
   it('creates a PENDING_PAYMENT booking for the hold total and returns a payment reference', async () => {

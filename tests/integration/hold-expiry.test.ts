@@ -26,6 +26,7 @@ async function holdSeats(count = 2) {
   const { show, seatIds } = await createShowOnSale();
   const res = await request(app)
     .post(`/shows/${show.id}/holds`)
+    .set('Idempotency-Key', crypto.randomUUID())
     .set('Authorization', alice.auth)
     .send({ seatIds: seatIds.slice(0, count) });
   expect(res.status).toBe(201);
@@ -62,6 +63,7 @@ describe('expiry jobs', () => {
     const paid = await holdSeats();
     const booking = await request(app)
       .post('/bookings')
+      .set('Idempotency-Key', crypto.randomUUID())
       .set('Authorization', alice.auth)
       .send({ holdId: paid.holdId });
     await sendWebhook(app, {
@@ -96,6 +98,7 @@ describe('expiry jobs', () => {
       const bob = await createUser();
       const again = await request(app)
         .post(`/shows/${showId}/holds`)
+        .set('Idempotency-Key', crypto.randomUUID())
         .set('Authorization', bob.auth)
         .send({ seatIds });
       expect(again.status).toBe(201);
@@ -105,6 +108,7 @@ describe('expiry jobs', () => {
       const { holdId } = await holdSeats();
       const booking = await request(app)
         .post('/bookings')
+        .set('Idempotency-Key', crypto.randomUUID())
         .set('Authorization', alice.auth)
         .send({ holdId });
 

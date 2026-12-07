@@ -15,6 +15,20 @@ const envSchema = z.object({
   HOLD_TTL_SECONDS: z.coerce.number().int().min(1).default(300),
   MAX_SEATS_PER_HOLD: z.coerce.number().int().min(1).max(50).default(10),
 
+  // Abuse protection
+  /** Set to true behind a load balancer so req.ip is the client, not the proxy. */
+  TRUST_PROXY: z.stringbool().default(false),
+  RATE_LIMIT_ENABLED: z.stringbool().default(true),
+  RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(1).default(60),
+  /** Booking writes (holds, releases, checkouts) per user per window. */
+  RATE_LIMIT_USER_MAX: z.coerce.number().int().min(1).default(30),
+  /** Booking writes per client IP per window (several users can share an IP). */
+  RATE_LIMIT_IP_MAX: z.coerce.number().int().min(1).default(300),
+  /** Login and register attempts per IP per window: slows down password guessing. */
+  RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).default(10),
+  /** How long stored idempotent replies are kept. */
+  IDEMPOTENCY_TTL_HOURS: z.coerce.number().int().min(1).default(24),
+
   // Worker
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
   /** How often the reconciliation sweep looks for ACTIVE holds whose expiry job was lost. */

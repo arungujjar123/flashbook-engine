@@ -9,3 +9,5 @@ process.env.REDIS_URL = testRedisUrl();
 process.env.BCRYPT_ROUNDS = '4';
 // Tests drive webhooks themselves (tests/helpers/webhook.ts) so outcomes are deterministic.
 process.env.MOCK_GATEWAY_ENABLED = 'false';
+// Most tests fire many requests from one IP; tests/integration/rate-limit.test.ts turns it on.
+process.env.RATE_LIMIT_ENABLED = 'false';

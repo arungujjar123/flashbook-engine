@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { idParam } from '@/lib/schemas';
 import { currentUser, requireAuth } from '@/middleware/auth';
+import { idempotency } from '@/middleware/idempotency';
+import { bookingRateLimit } from '@/middleware/rate-limit';
 import * as bookings from './bookings.service';
 
 const createBookingSchema = z.object({ holdId: z.uuid() });
@@ -10,7 +12,7 @@ const createBookingSchema = z.object({ holdId: z.uuid() });
 export const bookingsRouter = Router();
 bookingsRouter.use(requireAuth);
 
-bookingsRouter.post('/', async (req, res) => {
+bookingsRouter.post('/', bookingRateLimit, idempotency, async (req, res) => {
   const { holdId } = createBookingSchema.parse(req.body);
   res.status(201).json(await bookings.createBooking(currentUser(req).id, holdId));
 });

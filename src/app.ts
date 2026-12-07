@@ -1,5 +1,6 @@
 import express from 'express';
 import { pinoHttp } from 'pino-http';
+import { config } from '@/config';
 import { logger } from '@/lib/logger';
 import { requestId } from '@/middleware/request-id';
 import { errorHandler, notFound } from '@/middleware/error-handler';
@@ -15,6 +16,8 @@ export function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  // Behind a load balancer, take the client IP from X-Forwarded-For (used by rate limits).
+  app.set('trust proxy', config.TRUST_PROXY ? 1 : false);
   app.use(requestId);
   app.use(
     pinoHttp({

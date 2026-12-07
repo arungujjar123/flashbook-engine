@@ -9,6 +9,7 @@ import {
   getHoldsQueue,
 } from '@/lib/queue';
 import { expireHold } from '@/modules/holds/holds.service';
+import { purgeIdempotencyKeys } from './purge-idempotency-keys';
 import { sweepExpiredHolds } from './reconcile-holds';
 
 async function processJob(job: Job) {
@@ -19,7 +20,8 @@ async function processJob(job: Job) {
       return { holdId, expired };
     }
     case JOB_RECONCILE_HOLDS:
-      return { expired: await sweepExpiredHolds() };
+      // Periodic housekeeping rides on the same schedule.
+      return { expired: await sweepExpiredHolds(), purgedKeys: await purgeIdempotencyKeys() };
     default:
       throw new Error(`Unknown job ${job.name}`);
   }
