@@ -1,0 +1,21 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { idParam } from '@/lib/schemas';
+import { currentUser, requireAuth } from '@/middleware/auth';
+import * as bookings from './bookings.service';
+
+const createBookingSchema = z.object({ holdId: z.uuid() });
+
+/** Mounted at /bookings. */
+export const bookingsRouter = Router();
+bookingsRouter.use(requireAuth);
+
+bookingsRouter.post('/', async (req, res) => {
+  const { holdId } = createBookingSchema.parse(req.body);
+  res.status(201).json(await bookings.createBooking(currentUser(req).id, holdId));
+});
+
+bookingsRouter.get('/:id', async (req, res) => {
+  const { id } = idParam.parse(req.params);
+  res.json(await bookings.getBookingForUser(currentUser(req).id, id));
+});

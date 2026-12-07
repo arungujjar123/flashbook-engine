@@ -37,6 +37,7 @@ jobs:
       DATABASE_URL: postgresql://flashbook:flashbook@localhost:5432/flashbook_test?schema=public
       REDIS_URL: redis://localhost:6379
       JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      PAYMENT_WEBHOOK_SECRET: ci-only-webhook-secret
 
     steps:
       - uses: actions/checkout@v4
