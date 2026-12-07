@@ -2,6 +2,7 @@ import { createApp } from '@/app';
 import { config } from '@/config';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
+import { closeHoldsQueue } from '@/lib/queue';
 import { redis } from '@/lib/redis';
 
 async function main() {
@@ -23,7 +24,7 @@ async function main() {
     }, 10_000).unref();
 
     server.close(async () => {
-      await Promise.allSettled([prisma.$disconnect(), redis.quit()]);
+      await Promise.allSettled([closeHoldsQueue(), prisma.$disconnect(), redis.quit()]);
       clearTimeout(force);
       process.exit(0);
     });

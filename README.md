@@ -17,7 +17,13 @@ docker compose up -d --wait   # Postgres 16 on host port 5433, Redis 7 on 6379
 npm run prisma:migrate        # create the tables
 npm run seed                  # 1 admin, 50 users, a 500-seat venue, 1 event, 2 shows
 npm run dev                   # API on http://localhost:3000
+npm run worker                # in a second terminal: expires unpaid holds
 ```
+
+The worker is the same codebase in a separate process. It runs a delayed `expire-hold` job per
+hold (seats come back after `HOLD_TTL_SECONDS`) and, every `HOLD_SWEEP_INTERVAL_MS`, a
+reconciliation sweep that expires any hold whose job was lost (for example after Redis was
+flushed). Without the worker, unpaid holds stay held until it starts.
 
 Postgres is published on **5433** so it does not clash with a Postgres already installed on 5432.
 

@@ -24,12 +24,15 @@
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
     "prisma:migrate:deploy": "prisma migrate deploy",
     "check:invariants": "tsx --env-file-if-exists=.env scripts/check-invariants.ts",
-    "test:concurrency": "npm test -- tests/concurrency"
+    "test:concurrency": "npm test -- tests/concurrency",
+    "worker": "tsx watch --env-file-if-exists=.env src/worker.ts",
+    "start:worker": "node dist/worker.js"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "bcryptjs": "^3.0.3",
+    "bullmq": "^6.7.13",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "ioredis": "^6.1.1",

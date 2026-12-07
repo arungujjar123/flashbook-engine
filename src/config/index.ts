@@ -15,6 +15,13 @@ const envSchema = z.object({
   HOLD_TTL_SECONDS: z.coerce.number().int().min(1).default(300),
   MAX_SEATS_PER_HOLD: z.coerce.number().int().min(1).max(50).default(10),
 
+  // Worker
+  WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
+  /** How often the reconciliation sweep looks for ACTIVE holds whose expiry job was lost. */
+  HOLD_SWEEP_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),
+  /** The sweep only touches holds this long past expiry, leaving the normal job time to run. */
+  HOLD_SWEEP_GRACE_SECONDS: z.coerce.number().int().min(0).default(30),
+
   // Payments
   PAYMENT_WEBHOOK_SECRET: z.string().min(16, 'must be at least 16 characters'),
   /** Base URL the mock gateway calls back on; defaults to this API on localhost. */

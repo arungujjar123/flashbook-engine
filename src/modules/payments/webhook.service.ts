@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PaymentStatus } from '@/generated/prisma/client';
 import { NotFoundError } from '@/lib/errors';
+import { cancelHoldExpiry } from '@/jobs/hold-expiry-queue';
 import { prisma } from '@/lib/prisma';
 import { type Tx, TX_OPTIONS, lockHold } from '@/lib/tx';
 import { endHoldLocked } from '@/modules/holds/holds.service';
@@ -25,7 +26,8 @@ export type WebhookOutcome =
  */
 export async function processPaymentWebhook(payload: WebhookPayload): Promise<WebhookOutcome> {
   const { outcome, change } = await processInTransaction(payload);
-  await syncSeatsToRedis(change);
+  // The hold ended here (paid or released), so its expiry job has nothing left to do.
+  await Promise.all([syncSeatsToRedis(change), change && cancelHoldExpiry(change.holdId)]);
   return outcome;
 }
 
