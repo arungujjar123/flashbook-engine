@@ -14,6 +14,15 @@ const envSchema = z.object({
   // Booking
   HOLD_TTL_SECONDS: z.coerce.number().int().min(1).default(300),
   MAX_SEATS_PER_HOLD: z.coerce.number().int().min(1).max(50).default(10),
+
+  // Payments
+  PAYMENT_WEBHOOK_SECRET: z.string().min(16, 'must be at least 16 characters'),
+  /** Base URL the mock gateway calls back on; defaults to this API on localhost. */
+  PUBLIC_BASE_URL: z.url().optional(),
+  MOCK_GATEWAY_ENABLED: z.stringbool().default(true),
+  MOCK_GATEWAY_DELAY_MS: z.coerce.number().int().min(0).default(2000),
+  MOCK_GATEWAY_FAILURE_RATE: z.coerce.number().min(0).max(1).default(0),
+  MOCK_GATEWAY_DUPLICATE_RATE: z.coerce.number().min(0).max(1).default(0),
 });
 
 export type Config = z.infer<typeof envSchema>;

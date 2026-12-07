@@ -40,9 +40,26 @@ curl -s localhost:3000/shows/<showId>/seats | jq .summary
 | POST   | `/admin/venues`, `/admin/events`, `/admin/shows` | admin | Create catalogue; a new show gets its seat rows |
 | GET    | `/events`, `/events/:id`, `/events/:id/shows`    | none  | Browse                                          |
 | GET    | `/shows/:id/seats`                               | none  | Seat map with status and price for every seat   |
+| POST   | `/shows/:id/holds`                               | user  | Hold seats for 5 minutes (all or nothing)       |
+| GET    | `/holds/:id`, DELETE `/holds/:id`                | user  | See or release your hold                        |
+| POST   | `/bookings`                                      | user  | Check out a hold; returns a payment reference   |
+| GET    | `/bookings/:id`                                  | user  | Booking status, seats and payments              |
+| POST   | `/webhooks/payment`                              | HMAC  | Payment result from the (mock) gateway          |
 | GET    | `/health`                                        | none  | Postgres and Redis checks                       |
 
 Errors always look like `{ "error": { "code", "message", "details?", "requestId" } }`.
+
+### Booking flow
+
+1. `POST /shows/:id/holds` with `{ "seatIds": [...] }` holds the seats (`409 SEAT_UNAVAILABLE` if
+   any is taken; then none are held).
+2. `POST /bookings` with `{ "holdId" }` creates a `PENDING_PAYMENT` booking.
+3. The mock gateway calls `POST /webhooks/payment` after `MOCK_GATEWAY_DELAY_MS`, signed with
+   `PAYMENT_WEBHOOK_SECRET`. The booking becomes `CONFIRMED` and the seats `BOOKED`.
+   A payment that arrives after the hold ended is marked for refund instead.
+
+Set `MOCK_GATEWAY_FAILURE_RATE` / `MOCK_GATEWAY_DUPLICATE_RATE` to make the gateway fail
+payments or send duplicate webhooks.
 
 ## Scripts
 

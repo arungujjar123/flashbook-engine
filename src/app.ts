@@ -4,9 +4,11 @@ import { logger } from '@/lib/logger';
 import { requestId } from '@/middleware/request-id';
 import { errorHandler, notFound } from '@/middleware/error-handler';
 import { authRouter } from '@/modules/auth/auth.router';
+import { bookingsRouter } from '@/modules/bookings/bookings.router';
 import { adminRouter, eventsRouter } from '@/modules/catalog/catalog.router';
 import { healthRouter } from '@/modules/health/health.router';
 import { holdsRouter } from '@/modules/holds/holds.router';
+import { webhooksRouter } from '@/modules/payments/webhook.router';
 import { showsRouter } from '@/modules/seats/seats.router';
 
 export function createApp() {
@@ -21,6 +23,8 @@ export function createApp() {
       autoLogging: { ignore: (req) => req.url === '/health' },
     }),
   );
+  // Before express.json: webhook signatures are checked against the raw body.
+  app.use('/webhooks', webhooksRouter);
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/health', healthRouter);
@@ -29,6 +33,7 @@ export function createApp() {
   app.use('/events', eventsRouter);
   app.use('/shows', showsRouter);
   app.use(holdsRouter);
+  app.use('/bookings', bookingsRouter);
 
   app.use(notFound);
   app.use(errorHandler);
