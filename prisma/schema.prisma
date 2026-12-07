@@ -1,0 +1,11 @@
+// Models are added in Phase 1 (see docs/ARCHITECTURE.md section 4).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
