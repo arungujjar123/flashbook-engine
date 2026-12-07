@@ -12,3 +12,13 @@ export function testDatabaseUrl(): string {
   }
   return url;
 }
+
+/** Redis logical database reserved for tests; it is flushed before every test. */
+export const TEST_REDIS_DB = 15;
+
+/** The same Redis server as the app, but logical database 15, so dev keys are never touched. */
+export function testRedisUrl(): string {
+  const url = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+  url.pathname = `/${TEST_REDIS_DB}`;
+  return url.toString();
+}

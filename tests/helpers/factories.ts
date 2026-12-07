@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { redis } from '@/lib/redis';
+import { TEST_REDIS_DB } from './test-database-url';
 import { truncateAllTables } from '@/lib/db-reset';
 import type { Role } from '@/generated/prisma/client';
 import { hashPassword, signToken } from '@/modules/auth/auth.service';
@@ -6,8 +8,13 @@ import { createEvent, createShow, createVenue } from '@/modules/catalog/catalog.
 
 export const TEST_PASSWORD = 'Password123!';
 
-export function resetDatabase() {
-  return truncateAllTables(prisma);
+/** Empties the test Postgres database and the test Redis database. */
+export async function resetDatabase() {
+  const redisDb = new URL(process.env.REDIS_URL!).pathname;
+  if (redisDb !== `/${TEST_REDIS_DB}`) {
+    throw new Error(`Refusing to flush Redis database ${redisDb}; tests use /${TEST_REDIS_DB}`);
+  }
+  await Promise.all([truncateAllTables(prisma), redis.flushdb()]);
 }
 
 let counter = 0;

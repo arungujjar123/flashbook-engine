@@ -7,5 +7,7 @@ export const showsRouter = Router();
 
 showsRouter.get('/:id/seats', async (req, res) => {
   const { id } = idParam.parse(req.params);
-  res.json(await getSeatMap(id));
+  const { body, cache } = await getSeatMap(id);
+  res.setHeader('X-Cache', cache);
+  res.json(body);
 });

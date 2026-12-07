@@ -4,6 +4,7 @@ import { NotFoundError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
 import { type Tx, TX_OPTIONS, lockHold } from '@/lib/tx';
 import { endHoldLocked } from '@/modules/holds/holds.service';
+import { type SeatChange, syncSeatsToRedis } from '@/modules/seats/seat-sync';
 import type { WebhookPayload } from './webhook.schemas';
 
 export type WebhookOutcome =
@@ -23,7 +24,15 @@ export type WebhookOutcome =
  *      otherwise the money came too late: the seats may belong to someone else, so refund.
  */
 export async function processPaymentWebhook(payload: WebhookPayload): Promise<WebhookOutcome> {
-  return prisma.$transaction(async (tx) => {
+  const { outcome, change } = await processInTransaction(payload);
+  await syncSeatsToRedis(change);
+  return outcome;
+}
+
+type Result = { outcome: WebhookOutcome; change?: SeatChange };
+
+function processInTransaction(payload: WebhookPayload): Promise<Result> {
+  return prisma.$transaction(async (tx): Promise<Result> => {
     const found = await tx.booking.findUnique({
       where: { id: payload.bookingId },
       select: { holdId: true },
@@ -41,7 +50,7 @@ export async function processPaymentWebhook(payload: WebhookPayload): Promise<We
       ON CONFLICT (provider_ref) DO NOTHING
       RETURNING id`;
     const paymentId = inserted[0]?.id;
-    if (!paymentId) return 'DUPLICATE';
+    if (!paymentId) return { outcome: 'DUPLICATE' };
 
     const setPaymentStatus = (status: PaymentStatus) =>
       tx.payment.update({ where: { id: paymentId }, data: { status } });
@@ -49,33 +58,35 @@ export async function processPaymentWebhook(payload: WebhookPayload): Promise<We
     // A booking that is no longer waiting must not change; any money that arrives for it goes
     // back. EXPIRED means its hold ran out before the money came: the "late payment" case.
     if (booking.status !== 'PENDING_PAYMENT') {
-      if (payload.status === 'FAILED') return 'PAYMENT_FAILED';
+      if (payload.status === 'FAILED') return { outcome: 'PAYMENT_FAILED' };
       await setPaymentStatus('REFUND_PENDING');
       if (booking.status === 'EXPIRED') {
         await failBooking(tx, booking.id);
-        return 'REFUND_HOLD_ENDED';
+        return { outcome: 'REFUND_HOLD_ENDED' };
       }
-      return 'REFUND_BOOKING_NOT_PENDING';
+      return { outcome: 'REFUND_BOOKING_NOT_PENDING' };
     }
 
     if (payload.status === 'FAILED') {
       await failBooking(tx, booking.id);
-      if (hold.status === 'ACTIVE') await endHoldLocked(tx, hold.id, 'RELEASED');
-      return 'PAYMENT_FAILED';
+      const change =
+        hold.status === 'ACTIVE' ? await endHoldLocked(tx, hold, 'RELEASED') : undefined;
+      return { outcome: 'PAYMENT_FAILED', change };
     }
 
     if (payload.amountPaise !== booking.totalPaise) {
       await setPaymentStatus('REFUND_PENDING');
       await failBooking(tx, booking.id);
-      if (hold.status === 'ACTIVE') await endHoldLocked(tx, hold.id, 'RELEASED');
-      return 'REFUND_AMOUNT_MISMATCH';
+      const change =
+        hold.status === 'ACTIVE' ? await endHoldLocked(tx, hold, 'RELEASED') : undefined;
+      return { outcome: 'REFUND_AMOUNT_MISMATCH', change };
     }
 
     // Payment arrived after the hold expired or was released.
     if (hold.status !== 'ACTIVE') {
       await setPaymentStatus('REFUND_PENDING');
       await failBooking(tx, booking.id);
-      return 'REFUND_HOLD_ENDED';
+      return { outcome: 'REFUND_HOLD_ENDED' };
     }
 
     // The hold is ACTIVE and locked by us, so its seats are still HELD by it: book them.
@@ -90,7 +101,15 @@ export async function processPaymentWebhook(payload: WebhookPayload): Promise<We
     });
     await tx.booking.update({ where: { id: booking.id }, data: { status: 'CONFIRMED' } });
     await tx.hold.update({ where: { id: hold.id }, data: { status: 'CONVERTED' } });
-    return 'CONFIRMED';
+    return {
+      outcome: 'CONFIRMED',
+      change: {
+        showId: hold.showId,
+        holdId: hold.id,
+        seatIds: booked.map((seat) => seat.id),
+        status: 'BOOKED',
+      },
+    };
   }, TX_OPTIONS);
 }
 

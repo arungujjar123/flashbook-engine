@@ -11,6 +11,7 @@ module.exports = {
   },
   globalSetup: '<rootDir>/tests/global-setup.ts',
   setupFiles: ['<rootDir>/tests/setup-env.ts'],
+  setupFilesAfterEnv: ['<rootDir>/tests/setup-after-env.ts'],
   // Integration tests share one database and truncate it, so test files run one at a time.
   maxWorkers: 1,
 };
