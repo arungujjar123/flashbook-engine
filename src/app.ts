@@ -6,6 +6,7 @@ import { errorHandler, notFound } from '@/middleware/error-handler';
 import { authRouter } from '@/modules/auth/auth.router';
 import { adminRouter, eventsRouter } from '@/modules/catalog/catalog.router';
 import { healthRouter } from '@/modules/health/health.router';
+import { holdsRouter } from '@/modules/holds/holds.router';
 import { showsRouter } from '@/modules/seats/seats.router';
 
 export function createApp() {
@@ -27,6 +28,7 @@ export function createApp() {
   app.use('/admin', adminRouter);
   app.use('/events', eventsRouter);
   app.use('/shows', showsRouter);
+  app.use(holdsRouter);
 
   app.use(notFound);
   app.use(errorHandler);
