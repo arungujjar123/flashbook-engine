@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { config } from '@/config';
+import { cancelHoldExpiry, scheduleHoldExpiry } from '@/jobs/hold-expiry-queue';
 import type { AppError } from '@/lib/errors';
 import { BadRequestError, ConflictError, NotFoundError } from '@/lib/errors';
 import { prisma } from '@/lib/prisma';
@@ -70,7 +71,10 @@ export async function createHold(userId: string, showId: string, seatIds: string
     throw err;
   }
 
-  await syncSeatsToRedis({ showId, holdId, seatIds, status: 'HELD' });
+  await Promise.all([
+    syncSeatsToRedis({ showId, holdId, seatIds, status: 'HELD' }),
+    scheduleHoldExpiry(holdId, hold.expiresAt),
+  ]);
   return hold;
 }
 
@@ -176,7 +180,7 @@ export async function releaseHold(userId: string, holdId: string) {
     }
     return endHoldLocked(tx, hold, 'RELEASED');
   }, TX_OPTIONS);
-  await syncSeatsToRedis(change);
+  await Promise.all([syncSeatsToRedis(change), cancelHoldExpiry(holdId)]);
 }
 
 /**
