@@ -9,6 +9,11 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
   JWT_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
+  DB_POOL_SIZE: z.coerce.number().int().min(1).max(200).default(10),
+
+  // Booking
+  HOLD_TTL_SECONDS: z.coerce.number().int().min(1).default(300),
+  MAX_SEATS_PER_HOLD: z.coerce.number().int().min(1).max(50).default(10),
 });
 
 export type Config = z.infer<typeof envSchema>;
