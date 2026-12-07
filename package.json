@@ -22,7 +22,9 @@
     "prisma:migrate": "prisma migrate dev",
     "postinstall": "prisma generate",
     "seed": "tsx --env-file-if-exists=.env prisma/seed.ts",
-    "prisma:migrate:deploy": "prisma migrate deploy"
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "check:invariants": "tsx --env-file-if-exists=.env scripts/check-invariants.ts",
+    "test:concurrency": "npm test -- tests/concurrency"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

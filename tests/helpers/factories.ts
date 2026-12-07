@@ -25,6 +25,19 @@ export async function createUser(role: Role = 'USER') {
   return { ...user, auth: `Bearer ${signToken(user)}` };
 }
 
+/** Creates `count` USER accounts in one insert (sharing one password hash) with auth headers. */
+export async function createUsers(count: number) {
+  const passwordHash = await hashPassword(TEST_PASSWORD);
+  const batch = `${Date.now()}-${(counter += 1)}`;
+  const users = await prisma.user.createManyAndReturn({
+    data: Array.from({ length: count }, (_, i) => ({
+      email: `crowd${i}-${batch}@test.dev`,
+      passwordHash,
+    })),
+  });
+  return users.map((user) => ({ ...user, auth: `Bearer ${signToken(user)}` }));
+}
+
 export const hoursFromNow = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000);
 
 /**

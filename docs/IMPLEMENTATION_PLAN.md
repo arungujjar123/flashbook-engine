@@ -48,17 +48,17 @@ how the project was built, which recruiters and interviewers do look at.
 Get correctness right first, using only the database. Redis comes next.
 
 **Tasks**
-- [ ] `POST /shows/:id/holds`: one transaction with a conditional
+- [x] `POST /shows/:id/holds`: one transaction with a conditional
       `UPDATE show_seats SET status='HELD', hold_id=$1 WHERE ... AND status='AVAILABLE'`;
       compare affected rows with requested seats; insert `holds` row with `expires_at`
-- [ ] `DELETE /holds/:id`: release early
-- [ ] `POST /bookings`: lock hold with `FOR UPDATE`, validate, create `PENDING_PAYMENT` booking
-- [ ] Mock payment gateway (`modules/payments/mock-gateway.ts`) that calls the webhook after a short delay;
+- [x] `DELETE /holds/:id`: release early
+- [x] `POST /bookings`: lock hold with `FOR UPDATE`, validate, create `PENDING_PAYMENT` booking
+- [x] Mock payment gateway (`modules/payments/mock-gateway.ts`) that calls the webhook after a short delay;
       can be told to fail, delay or send duplicates
-- [ ] `POST /webhooks/payment`: HMAC check, `payments` insert, confirm booking (section 5.4 of the architecture),
+- [x] `POST /webhooks/payment`: HMAC check, `payments` insert, confirm booking (section 5.4 of the architecture),
       including the "payment arrived after the hold expired" path
-- [ ] **Concurrency test:** 200 parallel hold requests for the same seat → exactly 1 `201`, 199 `409`
-- [ ] **Invariant checker** (`npm run check:invariants`): SQL queries that must all return 0 rows,
+- [x] **Concurrency test:** 200 parallel hold requests for the same seat → exactly 1 `201`, 199 `409`
+- [x] **Invariant checker** (`npm run check:invariants`): SQL queries that must all return 0 rows,
       e.g. a BOOKED seat without a booking, a HELD seat without an ACTIVE hold, a seat in two bookings
 
 **Done when:** the concurrency test passes 10 runs in a row and the invariant checker is clean.
