@@ -13,6 +13,7 @@
  *     --vus N --seats N --users N --rate N --duration 30s
  *     --strategy naive|pessimistic|optimistic|redis-lua   (strategies; default: all four)
  *     --k6 auto|native|docker   --base-url http://host:port   --no-save
+ *     --label text   (added to the result file name and record, e.g. before-fix)
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -56,6 +57,7 @@ const { values, positionals } = parseArgs({
     k6: { type: 'string', default: 'auto' },
     'base-url': { type: 'string' },
     'no-save': { type: 'boolean', default: false },
+    label: { type: 'string' },
   },
 });
 
@@ -264,7 +266,8 @@ function headline(summary) {
 function save(name, record) {
   if (values['no-save']) return;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
-  const file = join(HERE, 'results', `${stamp}-${name}.json`);
+  const suffix = values.label ? `-${values.label.replace(/[^\w.-]+/g, '-')}` : '';
+  const file = join(HERE, 'results', `${stamp}-${name}${suffix}.json`);
   writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
   log(`saved ${file}`);
 }
@@ -281,6 +284,7 @@ async function main() {
     await waitForHealth(server.baseUrl);
     const common = {
       scenario,
+      label: values.label,
       params,
       k6Runner: runner,
       baseUrl: server.baseUrl,
