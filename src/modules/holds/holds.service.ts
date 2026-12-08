@@ -15,11 +15,36 @@ import { type SeatChange, syncSeatsToRedis } from '@/modules/seats/seat-sync';
  *   2. Postgres: a conditional UPDATE flips seats AVAILABLE -> HELD; the affected row count must
  *      equal the request. This is the real guarantee and still holds if Redis is wrong or down.
  */
-export async function createHold(userId: string, showId: string, seatIds: string[]) {
-  const show = await prisma.show.findUnique({
+/**
+ * The sale window check runs on every hold request, losers included, and in the k6 contention
+ * run that lookup queued behind the connection pool. A show's status and times do not change
+ * during a sale, so the answer is kept in memory for a few seconds. Seats are still checked
+ * live: this only decides whether the show is on sale at all.
+ */
+const SHOW_INFO_TTL_MS = 5_000;
+const SHOW_INFO_MAX = 1000;
+type ShowSaleInfo = { status: string; startsAt: Date; saleStartsAt: Date };
+const showInfoCache = new Map<string, { info: ShowSaleInfo; expiresAt: number }>();
+
+async function getShowSaleInfo(showId: string): Promise<ShowSaleInfo | null> {
+  const cached = showInfoCache.get(showId);
+  if (cached && cached.expiresAt > Date.now()) return cached.info;
+
+  const info = await prisma.show.findUnique({
     where: { id: showId },
     select: { status: true, startsAt: true, saleStartsAt: true },
   });
+  if (!info) return null; // unknown ids are not cached, so they cannot fill the map
+  if (showInfoCache.size >= SHOW_INFO_MAX) {
+    const oldest = showInfoCache.keys().next().value;
+    if (oldest !== undefined) showInfoCache.delete(oldest);
+  }
+  showInfoCache.set(showId, { info, expiresAt: Date.now() + SHOW_INFO_TTL_MS });
+  return info;
+}
+
+export async function createHold(userId: string, showId: string, seatIds: string[]) {
+  const show = await getShowSaleInfo(showId);
   if (!show) throw new NotFoundError('Show not found');
   const now = new Date();
   if (show.status !== 'SCHEDULED') throw new ConflictError('SHOW_NOT_ON_SALE', 'Show is cancelled');
