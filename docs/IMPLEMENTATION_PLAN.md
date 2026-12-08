@@ -97,9 +97,9 @@ This phase produces the numbers for the README and the resume.
   - `full-flow.js`: hold → book → webhook, end to end
   - `strategies.js`: same contention load against each bench strategy
 - [x] After every run, execute the invariant checker and record oversold count
-- [ ] Save raw k6 summaries in `load-tests/results/` and note the machine (CPU, RAM) used
-- [ ] Run the API with 2 instances to show it scales horizontally (compose `--scale api=2` + nginx)
-- [ ] Profile one slow spot and fix it (missing index, N+1 query, pool size) with before/after numbers
+- [x] Save raw k6 summaries in `load-tests/results/` and note the machine (CPU, RAM) used
+- [x] Run the API with 2 instances to show it scales horizontally (compose `--scale api=2` + nginx)
+- [x] Profile one slow spot and fix it (missing index, N+1 query, pool size) with before/after numbers
 
 **Done when:** the README has a table of real numbers (req/s, p95, errors, oversold) for every strategy.
 
@@ -111,7 +111,7 @@ This phase produces the numbers for the README and the resume.
 - [ ] `/metrics` with prom-client (metrics listed in architecture section 6)
 - [ ] Optional compose profile `monitoring` with Prometheus + Grafana and a saved dashboard
 - [ ] Swagger UI at `/docs` from an OpenAPI spec
-- [ ] Multi-stage `Dockerfile`; api and worker run from the same image
+- [x] Multi-stage `Dockerfile`; api and worker run from the same image (done early, for Phase 4 scaling)
 - [ ] Deploy: Render (web service + background worker + Postgres + Key Value) or AWS EC2 with compose
 - [ ] README: one-paragraph pitch, architecture diagram, how to run, load-test table, design decisions,
       "what I would do next"

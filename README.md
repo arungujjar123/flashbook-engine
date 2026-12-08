@@ -85,6 +85,58 @@ while the first request is still running gets `409 REQUEST_IN_PROGRESS`.
 3. The seat map is served from Redis and updated after each commit (`X-Cache: HIT`).
 4. A BullMQ delayed job expires the hold; a sweep catches holds whose job was lost.
 
+## Load test results
+
+Measured with k6 ([load-tests/](load-tests/README.md)) on one laptop: AMD Ryzen 5 5625U (8 threads as
+reported by the OS), 7.3 GB RAM, Windows 11, Docker Desktop (8 vCPUs, 3.6 GB).
+The API, Postgres, Redis, nginx **and k6 itself** share that machine. k6 with 2,000 VUs alone used
+2-3.7 cores, so these numbers are a floor, not the API's ceiling. Raw results with every metric
+are in [load-tests/results/](load-tests/results/). After every run the invariant checker ran on
+the whole database; **it passed every time**.
+
+**Strategy experiment:** 2,000 VUs race for 100 seats, one attempt each, against bench tables
+with no unique constraint, so a wrong strategy really can sell a seat twice. API in Docker
+(1 instance), k6 on the same Docker network.
+
+| Strategy                            | req/s   | p95       | Errors | Bookings | Oversold |
+| ----------------------------------- | ------- | --------- | ------ | -------- | -------- |
+| naive (read, then write)            | 103     | 15.3 s    | 0      | 110      | **10**   |
+| pessimistic (`SELECT … FOR UPDATE`) | 171     | 9.9 s     | 0      | 100      | 0        |
+| optimistic (version + retry)        | 201     | 8.7 s     | 0      | 100      | 0        |
+| **redis-lua** (what the API uses)   | **234** | **4.4 s** | 0      | 100      | 0        |
+
+Naive oversold every run; how much depends on timing (10 here, 232 of 30 seats with the API on
+the host). The other three never did, and redis-lua was the fastest: losers are turned away in
+Redis and never queue for a Postgres row lock.
+
+**The real API**, behind nginx, 1 vs 2 instances (`docker compose --profile scale`):
+
+| Scenario                                 | Instances | req/s | p95   | Errors    | Result                          |
+| ---------------------------------------- | --------- | ----- | ----- | --------- | ------------------------------- |
+| contention: 2,000 VUs, 100 seats         | 1         | 20    | 60 s  | 801 (38%) | 91 seats held; rest timed out   |
+| contention: 2,000 VUs, 100 seats         | 2         | 33    | 24 s  | **0**     | all 100 held, each exactly once |
+| full flow: 100 buyers, 60 s, hold → pay  | 1         | 34    | 5.9 s | 0         | 532 bookings confirmed, 0 stuck |
+| full flow: 100 buyers, 60 s, hold → pay  | 2         | 40    | 6.0 s | 0         | 569 bookings confirmed, 0 stuck |
+| seat map: 1,000 req/s offered, 500 seats | 1         | 480   | 0.7 s | 0         | 98% Redis cache hits            |
+| seat map: 1,000 req/s offered, 500 seats | 2         | 419   | 1.1 s | 0         | CPU-bound: same machine         |
+
+A second instance turned the contention burst from 38% timeouts into a clean run. For the seat
+map it added nothing: at that rate the laptop's CPU, shared with k6, is the limit.
+
+**Fixes found by load testing** (before/after files in `load-tests/results/`):
+
+- **Seat map stampede.** At sale start the cache is cold; every request missed and went to
+  Postgres, and at 150 req/s the API never recovered: **102 of 4,500** requests completed in
+  30 s. Concurrent requests now share one build (single flight), the parsed layout stays in
+  memory, and the JSON and ETag are made once per build: **4,481 of 4,500**, 149 req/s.
+  Warm-cache throughput from the host, 50 in flight: ~255 → ~600 req/s.
+- **Hold path round trips.** Every hold request, losers included, made 4 Postgres round trips.
+  A redundant idempotency lookup is gone and the show's sale window is cached for 5 s:
+  2,000 holds with 100 in flight, average of 3 runs: ~148 → ~196 req/s, p50 565 → 399 ms.
+- **502s behind nginx.** Node closes idle keep-alive sockets after 5 s, nginx kept them for
+  60 s and sometimes sent a request into a closing socket. The API now keeps them 65 s and
+  nginx 30 s: 95 errors → 0.
+
 ## Scripts
 
 | Script                                                        | What it does                                        |
