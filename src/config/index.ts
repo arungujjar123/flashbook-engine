@@ -29,6 +29,9 @@ const envSchema = z.object({
   /** How long stored idempotent replies are kept. */
   IDEMPOTENCY_TTL_HOURS: z.coerce.number().int().min(1).default(24),
 
+  /** Mounts /bench: the locking-strategy experiment, with no auth. Never in production. */
+  BENCH_MODE: z.stringbool().default(false),
+
   // Worker
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
   /** How often the reconciliation sweep looks for ACTIVE holds whose expiry job was lost. */
@@ -55,6 +58,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
       .join('\n');
     throw new Error(`Invalid environment variables:\n${issues}`);
+  }
+  if (parsed.data.BENCH_MODE && parsed.data.NODE_ENV === 'production') {
+    throw new Error('Invalid environment variables:\n  - BENCH_MODE: must be off in production');
   }
   return parsed.data;
 }

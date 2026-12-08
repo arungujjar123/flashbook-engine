@@ -211,3 +211,28 @@ model IdempotencyKey {
   @@id([userId, key])
   @@map("idempotency_keys")
 }
+
+// ---------------------------------------------------------------------------
+// Bench tables (Phase 4 strategy experiment, docs/ARCHITECTURE.md section 9).
+// Used only when BENCH_MODE=true. Deliberately WITHOUT the unique guard that
+// booking_seats has, so a strategy that oversells shows it as extra rows.
+// ---------------------------------------------------------------------------
+
+model BenchSeat {
+  id      Int    @id @default(autoincrement())
+  status  String @default("AVAILABLE")
+  version Int    @default(0)
+
+  @@map("bench_seats")
+}
+
+model BenchBooking {
+  id        Int      @id @default(autoincrement())
+  seatId    Int      @map("seat_id")
+  strategy  String
+  userRef   String   @map("user_ref")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([strategy, seatId])
+  @@map("bench_bookings")
+}

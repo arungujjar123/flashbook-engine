@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { requestId } from '@/middleware/request-id';
 import { errorHandler, notFound } from '@/middleware/error-handler';
 import { authRouter } from '@/modules/auth/auth.router';
+import { benchRouter } from '@/modules/bench/bench.router';
 import { bookingsRouter } from '@/modules/bookings/bookings.router';
 import { adminRouter, eventsRouter } from '@/modules/catalog/catalog.router';
 import { healthRouter } from '@/modules/health/health.router';
@@ -37,6 +38,7 @@ export function createApp() {
   app.use('/shows', showsRouter);
   app.use(holdsRouter);
   app.use('/bookings', bookingsRouter);
+  if (config.BENCH_MODE) app.use('/bench', benchRouter);
 
   app.use(notFound);
   app.use(errorHandler);
