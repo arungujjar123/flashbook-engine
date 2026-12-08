@@ -48,3 +48,19 @@ the saved result, but do not fail the run.
 - The load generator and the API share one machine, so they compete for CPU.
 - `contention` and `strategies` use `per-vu-iterations` (one attempt per VU): they measure how a
   burst is resolved, not a sustained rate. `seat-map` and `full-flow` measure sustained load.
+
+## Two instances behind nginx
+
+`docker compose --profile scale` builds the API image and runs it behind nginx on port 8080.
+Run k6 on the same Docker network so it does not go through Docker Desktop's host port
+forwarding, which refuses connections beyond a few hundred at once:
+
+```bash
+export API_NODE_ENV=test API_BENCH_MODE=true API_RATE_LIMIT_ENABLED=false API_MOCK_GATEWAY_DELAY_MS=200
+docker compose --profile scale up -d --build --scale api=2 --wait
+npm run load-test -- contention --label docker-api-x2 \
+  --base-url http://localhost:8080 --docker-network flashbook-engine_default --k6-base-url http://nginx
+```
+
+`API_NODE_ENV=test` only exists to allow `BENCH_MODE`, which is refused in production. Stop the
+stack with `docker compose --profile scale stop api worker nginx` before running `npm test`.

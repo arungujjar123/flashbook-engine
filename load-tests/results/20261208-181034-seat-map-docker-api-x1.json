@@ -1,0 +1,200 @@
+{
+  "scenario": "seat-map",
+  "label": "docker-api-x1",
+  "params": {
+    "seats": 500,
+    "users": 1,
+    "rate": "1000",
+    "duration": "30s"
+  },
+  "k6Runner": "docker",
+  "baseUrl": "http://localhost:8080",
+  "k6BaseUrl": "http://nginx",
+  "dockerNetwork": "flashbook-engine_default",
+  "machine": {
+    "cpu": "AMD Ryzen 5 5625U with Radeon Graphics 4.60 GHz",
+    "threads": 8,
+    "ramGb": 7.3,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v22.23.4"
+  },
+  "startedAt": "2026-12-08T18:09:58.204Z",
+  "headline": {
+    "requests": 15061,
+    "reqPerSec": 480.4,
+    "p95Ms": 737.67,
+    "p99Ms": 27720.13,
+    "failedRate": 0,
+    "serverErrors": 0,
+    "invariantsHold": true
+  },
+  "invariants": {
+    "passed": true,
+    "output": "ok    seat_sold_twice\nok    booked_seat_without_booking\nok    booking_seat_not_booked\nok    booking_seat_on_unconfirmed_booking\nok    booking_seat_wrong_show\nok    held_seat_without_active_hold\nok    available_seat_with_hold\nok    active_hold_without_seats\nok    confirmed_booking_without_seats\nok    confirmed_booking_hold_not_converted\nok    confirmed_booking_without_payment\nok    successful_payment_on_unconfirmed_booking\nok    confirmed_booking_total_mismatch\n\nAll 13 invariants hold."
+  },
+  "k6": {
+    "exitCode": 99,
+    "thresholdsPassed": false,
+    "summary": {
+      "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+          "status 200": {
+            "path": "::status 200",
+            "id": "fad9fa412b86fcb03bee97c80dcd61f1",
+            "passes": 15061,
+            "fails": 0,
+            "name": "status 200"
+          },
+          "has seats": {
+            "path": "::has seats",
+            "id": "6486bc0b267193859cf485be39c6cd8c",
+            "passes": 15061,
+            "fails": 0,
+            "name": "has seats"
+          }
+        }
+      },
+      "metrics": {
+        "checks": {
+          "passes": 30122,
+          "fails": 0,
+          "value": 1
+        },
+        "http_req_sending": {
+          "avg": 7.144508903060887,
+          "min": 0.011466,
+          "med": 0.068316,
+          "max": 425.067403,
+          "p(90)": 19.706354,
+          "p(95)": 48.004525,
+          "p(99)": 118.68018259999997
+        },
+        "http_req_connecting": {
+          "max": 98.976557,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0.9482393999999998,
+          "avg": 0.14760874543523,
+          "min": 0,
+          "med": 0
+        },
+        "seatmap_cache_hits": {
+          "passes": 14881,
+          "fails": 180,
+          "value": 0.9880486023504416
+        },
+        "data_sent": {
+          "rate": 52363.19641048391,
+          "count": 1641649
+        },
+        "vus": {
+          "value": 95,
+          "min": 95,
+          "max": 500
+        },
+        "iterations": {
+          "count": 15061,
+          "rate": 480.39629734388916
+        },
+        "http_reqs": {
+          "count": 15061,
+          "rate": 480.39629734388916
+        },
+        "http_req_duration{expected_response:true}": {
+          "avg": 919.6928273647158,
+          "min": 48.007563,
+          "med": 362.707711,
+          "max": 28656.809033,
+          "p(90)": 605.601983,
+          "p(95)": 737.668356,
+          "p(99)": 27720.1303902
+        },
+        "vus_max": {
+          "max": 500,
+          "value": 500,
+          "min": 175
+        },
+        "http_req_blocked": {
+          "p(95)": 0.081163,
+          "p(99)": 2.315546399999992,
+          "avg": 0.27439735402695803,
+          "min": 0.005272,
+          "med": 0.014211,
+          "max": 130.214623,
+          "p(90)": 0.026186
+        },
+        "http_req_receiving": {
+          "p(95)": 25.527692,
+          "p(99)": 100.51018579999966,
+          "avg": 4.692697226346185,
+          "min": 0.073321,
+          "med": 0.313562,
+          "max": 339.711683,
+          "p(90)": 5.678038
+        },
+        "iteration_duration": {
+          "p(90)": 629.970835,
+          "p(95)": 758.08515,
+          "p(99)": 27730.949900400003,
+          "avg": 936.745452021647,
+          "min": 51.492843,
+          "med": 381.371453,
+          "max": 28667.217516
+        },
+        "http_req_tls_handshaking": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "data_received": {
+          "count": 927712597,
+          "rate": 29590976.468898717
+        },
+        "dropped_iterations": {
+          "count": 14959,
+          "rate": 477.14283327582746,
+          "thresholds": {
+            "count<1": true
+          }
+        },
+        "http_req_waiting": {
+          "avg": 907.8556212353111,
+          "min": 47.838329,
+          "med": 352.533376,
+          "max": 28656.391861,
+          "p(90)": 586.413212,
+          "p(95)": 727.30334,
+          "p(99)": 27719.5611044
+        },
+        "http_req_duration": {
+          "avg": 919.6928273647158,
+          "min": 48.007563,
+          "med": 362.707711,
+          "max": 28656.809033,
+          "p(90)": 605.601983,
+          "p(95)": 737.668356,
+          "p(99)": 27720.1303902,
+          "thresholds": {
+            "p(95)<200": true
+          }
+        },
+        "http_req_failed": {
+          "passes": 0,
+          "fails": 15061,
+          "thresholds": {
+            "rate<0.01": false
+          },
+          "value": 0
+        }
+      }
+    }
+  }
+}

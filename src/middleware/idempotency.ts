@@ -42,8 +42,8 @@ export const idempotency: RequestHandler = async (req, res, next) => {
     .update(`${req.method} ${req.originalUrl}\n${JSON.stringify(req.body ?? null)}`)
     .digest('hex');
 
-  if (await replayIfStored(user.id, key, requestHash, res)) return;
-
+  // No stored-reply lookup before the lock: the one after it covers every case, and in a
+  // flash sale (k6 contention run) each extra Postgres round trip queued behind the pool.
   // Mark the key as in flight so a concurrent duplicate does not run the handler too.
   const lockKey = `idem:${user.id}:${key}`;
   let locked = true;
@@ -61,7 +61,7 @@ export const idempotency: RequestHandler = async (req, res, next) => {
 
   const unlock = () => redis.del(lockKey).catch(() => undefined);
 
-  // The first request may have finished between our check and taking the lock.
+  // A finished request with this key has stored its reply (and released the lock): replay it.
   if (await replayIfStored(user.id, key, requestHash, res)) {
     await unlock();
     return;

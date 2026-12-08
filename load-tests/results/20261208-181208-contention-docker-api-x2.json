@@ -1,0 +1,215 @@
+{
+  "scenario": "contention",
+  "label": "docker-api-x2",
+  "params": {
+    "seats": 100,
+    "vus": 2000,
+    "users": 2000
+  },
+  "k6Runner": "docker",
+  "baseUrl": "http://localhost:8080",
+  "k6BaseUrl": "http://nginx",
+  "dockerNetwork": "flashbook-engine_default",
+  "machine": {
+    "cpu": "AMD Ryzen 5 5625U with Radeon Graphics 4.60 GHz",
+    "threads": 8,
+    "ramGb": 7.3,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v22.23.4"
+  },
+  "startedAt": "2026-12-08T18:10:54.507Z",
+  "headline": {
+    "requests": 2100,
+    "reqPerSec": 33.49,
+    "p95Ms": 24438.62,
+    "p99Ms": 28196.35,
+    "failedRate": 0,
+    "serverErrors": 0,
+    "invariantsHold": true
+  },
+  "invariants": {
+    "passed": true,
+    "output": "ok    seat_sold_twice\nok    booked_seat_without_booking\nok    booking_seat_not_booked\nok    booking_seat_on_unconfirmed_booking\nok    booking_seat_wrong_show\nok    held_seat_without_active_hold\nok    available_seat_with_hold\nok    active_hold_without_seats\nok    confirmed_booking_without_seats\nok    confirmed_booking_hold_not_converted\nok    confirmed_booking_without_payment\nok    successful_payment_on_unconfirmed_booking\nok    confirmed_booking_total_mismatch\n\nAll 13 invariants hold."
+  },
+  "k6": {
+    "exitCode": 99,
+    "thresholdsPassed": false,
+    "summary": {
+      "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+          "hold: 201 or 409": {
+            "fails": 0,
+            "name": "hold: 201 or 409",
+            "path": "::hold: 201 or 409",
+            "id": "4752ad9b2380ee38ea294ea216b2d8dc",
+            "passes": 2000
+          },
+          "booking: 201": {
+            "fails": 0,
+            "name": "booking: 201",
+            "path": "::booking: 201",
+            "id": "2538b35cfefb467ee913e3bc3936ae45",
+            "passes": 100
+          }
+        }
+      },
+      "metrics": {
+        "vus_max": {
+          "value": 2000,
+          "min": 1770,
+          "max": 2000
+        },
+        "iteration_duration": {
+          "max": 44775.128485,
+          "p(90)": 31165.554489200003,
+          "p(95)": 33788.2679323,
+          "p(99)": 38592.676154650006,
+          "avg": 20663.3505209345,
+          "min": 1825.832395,
+          "med": 20725.637197
+        },
+        "http_req_duration{name:POST /shows/:id/holds}": {
+          "p(90)": 21005.0842602,
+          "p(95)": 24434.281052399998,
+          "p(99)": 28196.3481243,
+          "avg": 7553.543510960503,
+          "min": 948.73472,
+          "med": 4813.866803,
+          "max": 30943.497016,
+          "thresholds": {
+            "p(95)<1000": true
+          }
+        },
+        "http_req_failed": {
+          "passes": 0,
+          "fails": 2100,
+          "value": 0
+        },
+        "data_received": {
+          "count": 1089682,
+          "rate": 17379.42244390069
+        },
+        "iterations": {
+          "rate": 31.898154588037045,
+          "count": 2000
+        },
+        "bookings_created": {
+          "count": 100,
+          "rate": 1.594907729401852
+        },
+        "server_errors": {
+          "count": 0,
+          "rate": 0,
+          "thresholds": {
+            "count==0": false
+          }
+        },
+        "holds_lost": {
+          "count": 1900,
+          "rate": 30.30324685863519
+        },
+        "http_req_tls_handshaking": {
+          "avg": 0,
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0
+        },
+        "http_req_receiving": {
+          "p(90)": 1358.5814200000075,
+          "p(95)": 2365.6970393499996,
+          "p(99)": 4298.743747229957,
+          "avg": 305.62183938000044,
+          "min": 0.031476,
+          "med": 0.33188850000000003,
+          "max": 7368.53466
+        },
+        "data_sent": {
+          "count": 1044700,
+          "rate": 16662.00104906115
+        },
+        "holds_won": {
+          "count": 100,
+          "rate": 1.594907729401852,
+          "thresholds": {
+            "count==100": false
+          }
+        },
+        "http_req_connecting": {
+          "avg": 1058.7378634242848,
+          "min": 0,
+          "med": 901.9667400000001,
+          "max": 9672.177251,
+          "p(90)": 2227.588895500001,
+          "p(95)": 2820.5834112499997,
+          "p(99)": 4297.183409859987
+        },
+        "http_req_blocked": {
+          "p(95)": 3587.6870034999997,
+          "p(99)": 5578.646048809995,
+          "avg": 1332.8415555752388,
+          "min": 0.005583,
+          "med": 1093.9744340000002,
+          "max": 9863.609957,
+          "p(90)": 2939.391216200002
+        },
+        "http_req_sending": {
+          "min": 0.023895,
+          "med": 179.0743475,
+          "max": 10236.196755,
+          "p(90)": 1225.7355407,
+          "p(95)": 2321.8245620499997,
+          "p(99)": 4335.29824343999,
+          "avg": 490.94388740666716
+        },
+        "http_req_duration": {
+          "med": 4861.639451999999,
+          "max": 30943.497016,
+          "p(90)": 21021.737877400003,
+          "p(95)": 24438.619289199996,
+          "p(99)": 28196.34812429998,
+          "avg": 7665.675186571437,
+          "min": 948.73472
+        },
+        "http_reqs": {
+          "count": 2100,
+          "rate": 33.4930623174389
+        },
+        "http_req_waiting": {
+          "max": 29157.608941,
+          "p(90)": 20337.730126900005,
+          "p(95)": 22786.863740549998,
+          "p(99)": 26837.109884009988,
+          "avg": 6869.109459784757,
+          "min": 176.271507,
+          "med": 4353.237156
+        },
+        "vus": {
+          "value": 26,
+          "min": 0,
+          "max": 1274
+        },
+        "checks": {
+          "passes": 2100,
+          "fails": 0,
+          "value": 1
+        },
+        "http_req_duration{expected_response:true}": {
+          "avg": 7665.675186571437,
+          "min": 948.73472,
+          "med": 4861.639451999999,
+          "max": 30943.497016,
+          "p(90)": 21021.737877400003,
+          "p(95)": 24438.619289199996,
+          "p(99)": 28196.34812429998
+        }
+      }
+    }
+  }
+}

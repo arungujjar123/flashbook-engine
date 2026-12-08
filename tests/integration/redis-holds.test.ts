@@ -187,6 +187,36 @@ describe('seat map cache', () => {
     expect(map.body.seats).toHaveLength(10);
   });
 
+  it('shares one build between concurrent requests (no stampede on a cold cache)', async () => {
+    const { show } = await createShowOnSale();
+    const findMany = jest.spyOn(prisma.showSeat, 'findMany');
+
+    const maps = await Promise.all(Array.from({ length: 20 }, () => seatMap(show.id)));
+
+    expect(maps.every((m) => m.status === 200)).toBe(true);
+    expect(new Set(maps.map((m) => m.text)).size).toBe(1);
+    // One cold build reads Postgres twice (layout + statuses), not twice per request.
+    expect(findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('still reflects every change for requests made one after another', async () => {
+    const { show, seatIds } = await createShowOnSale();
+    expect((await seatMap(show.id)).body.summary.HELD).toBe(0);
+
+    await hold(alice, show.id, [seatIds[0]!]);
+
+    expect((await seatMap(show.id)).body.summary.HELD).toBe(1);
+  });
+
+  it('answers a matching If-None-Match with 304', async () => {
+    const { show } = await createShowOnSale();
+    const first = await seatMap(show.id);
+    expect(first.headers.etag).toMatch(/^W\/"/);
+
+    const again = await seatMap(show.id).set('If-None-Match', first.headers.etag!);
+    expect(again.status).toBe(304);
+  });
+
   it('does not cache unknown shows', async () => {
     const res = await seatMap(crypto.randomUUID());
     expect(res.status).toBe(404);

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NotFoundError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { luaScript } from '@/lib/lua';
@@ -78,7 +79,41 @@ function assemble(layout: Layout & object, statuses: Record<string, string>) {
   return { show: layout.show, summary, seats };
 }
 
-export async function getSeatMap(showId: string) {
+/**
+ * Load-test finding (load-tests/README.md): at sale start the cache is cold, and every request
+ * missed at once and went to Postgres; at ~150 req/s the API never recovered. Each request
+ * also re-parsed the 40 KB layout and re-serialised the whole map. So:
+ *   - concurrent requests for the same show share one build (single flight); a request that
+ *     joins sees data read a few milliseconds before it arrived, which a seat map tolerates
+ *     (the hold itself is the authority on availability)
+ *   - the built map is serialised once, with its ETag, for everyone sharing it
+ *   - the parsed layout is also kept in memory, briefly, since it does not change on sale
+ * Sequential requests still read the latest statuses from Redis every time.
+ */
+const LOCAL_LAYOUT_TTL_MS = 60_000;
+const LOCAL_LAYOUT_MAX_SHOWS = 1000;
+const localLayouts = new Map<string, { layout: Layout & object; expiresAt: number }>();
+const inFlight = new Map<string, Promise<SeatMapResponse>>();
+
+export type SeatMapResponse = { json: string; etag: string; cache: CacheResult };
+
+export function getSeatMap(showId: string): Promise<SeatMapResponse> {
+  let pending = inFlight.get(showId);
+  if (!pending) {
+    pending = buildSeatMap(showId).finally(() => inFlight.delete(showId));
+    inFlight.set(showId, pending);
+  }
+  return pending;
+}
+
+async function buildSeatMap(showId: string): Promise<SeatMapResponse> {
+  const { body, cache } = await readSeatMap(showId);
+  const json = JSON.stringify(body);
+  const hash = createHash('sha1').update(json).digest('base64url');
+  return { json, etag: `W/"${Buffer.byteLength(json).toString(16)}-${hash}"`, cache };
+}
+
+async function readSeatMap(showId: string) {
   try {
     return await getSeatMapCached(showId);
   } catch (err) {
@@ -90,31 +125,48 @@ export async function getSeatMap(showId: string) {
   }
 }
 
+function rememberLayout(showId: string, layout: Layout & object) {
+  if (localLayouts.size >= LOCAL_LAYOUT_MAX_SHOWS) {
+    const oldest = localLayouts.keys().next().value;
+    if (oldest !== undefined) localLayouts.delete(oldest);
+  }
+  localLayouts.set(showId, { layout, expiresAt: Date.now() + LOCAL_LAYOUT_TTL_MS });
+}
+
 async function getSeatMapCached(showId: string) {
+  const local = localLayouts.get(showId);
+  const localLayout = local && local.expiresAt > Date.now() ? local.layout : null;
+
   const [cachedLayout, cachedStatuses] = await Promise.all([
-    redis.get(layoutKey(showId)),
+    localLayout ? null : redis.get(layoutKey(showId)),
     redis.hgetall(statusKey(showId)),
   ]);
 
   let cache: CacheResult = 'HIT';
 
-  let layout: Layout | null = cachedLayout ? (JSON.parse(cachedLayout) as Layout) : null;
+  let layout: Layout | null =
+    localLayout ?? (cachedLayout ? (JSON.parse(cachedLayout) as Layout) : null);
   if (!layout) {
     cache = 'MISS';
     layout = await loadLayout(showId);
     if (!layout) throw new NotFoundError('Show not found');
     await redis.set(layoutKey(showId), JSON.stringify(layout), 'EX', LAYOUT_TTL_SECONDS);
   }
+  if (!localLayout) rememberLayout(showId, layout);
 
   let statuses: Record<string, string> = cachedStatuses;
   if (Object.keys(statuses).length === 0) {
     cache = 'MISS';
     statuses = await loadStatuses(showId);
-    await redis
-      .multi()
-      .hset(statusKey(showId), statuses)
-      .expire(statusKey(showId), STATUS_TTL_SECONDS)
-      .exec();
+    // Empty when the show's seats are gone: HSET with no fields is an error, and there is
+    // nothing to cache anyway.
+    if (Object.keys(statuses).length > 0) {
+      await redis
+        .multi()
+        .hset(statusKey(showId), statuses)
+        .expire(statusKey(showId), STATUS_TTL_SECONDS)
+        .exec();
+    }
   }
 
   return { body: assemble(layout, statuses), cache };

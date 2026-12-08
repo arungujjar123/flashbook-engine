@@ -1,0 +1,216 @@
+{
+  "scenario": "full-flow",
+  "label": "docker-api-x2",
+  "params": {
+    "seats": 5000,
+    "vus": 100,
+    "duration": "60s",
+    "users": 100
+  },
+  "k6Runner": "docker",
+  "baseUrl": "http://localhost:8080",
+  "k6BaseUrl": "http://nginx",
+  "dockerNetwork": "flashbook-engine_default",
+  "machine": {
+    "cpu": "AMD Ryzen 5 5625U with Radeon Graphics 4.60 GHz",
+    "threads": 8,
+    "ramGb": 7.3,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v22.23.4"
+  },
+  "startedAt": "2026-12-08T18:12:18.358Z",
+  "headline": {
+    "requests": 2545,
+    "reqPerSec": 40.37,
+    "p95Ms": 6042.06,
+    "p99Ms": 7675.56,
+    "failedRate": 0,
+    "serverErrors": 0,
+    "invariantsHold": true
+  },
+  "invariants": {
+    "passed": true,
+    "output": "ok    seat_sold_twice\nok    booked_seat_without_booking\nok    booking_seat_not_booked\nok    booking_seat_on_unconfirmed_booking\nok    booking_seat_wrong_show\nok    held_seat_without_active_hold\nok    available_seat_with_hold\nok    active_hold_without_seats\nok    confirmed_booking_without_seats\nok    confirmed_booking_hold_not_converted\nok    confirmed_booking_without_payment\nok    successful_payment_on_unconfirmed_booking\nok    confirmed_booking_total_mismatch\n\nAll 13 invariants hold."
+  },
+  "k6": {
+    "exitCode": 99,
+    "thresholdsPassed": false,
+    "summary": {
+      "metrics": {
+        "http_req_sending": {
+          "p(90)": 0.19828779999999993,
+          "p(95)": 0.4148277999999997,
+          "p(99)": 4.433720079999989,
+          "avg": 0.7513315406679758,
+          "min": 0.017022,
+          "med": 0.082002,
+          "max": 418.339244
+        },
+        "http_req_receiving": {
+          "max": 8944.816628,
+          "p(90)": 18.203220199999993,
+          "p(95)": 120.32089159999958,
+          "p(99)": 3434.991873879996,
+          "avg": 118.55442863182773,
+          "min": 0.049591,
+          "med": 0.238344
+        },
+        "bookings_confirmed": {
+          "count": 569,
+          "rate": 9.0248459750224
+        },
+        "http_req_connecting": {
+          "p(95)": 0,
+          "p(99)": 10.356433679999961,
+          "avg": 0.47366022436149324,
+          "min": 0,
+          "med": 0,
+          "max": 85.333491,
+          "p(90)": 0
+        },
+        "iterations": {
+          "rate": 9.088289531964561,
+          "count": 573
+        },
+        "http_req_failed": {
+          "passes": 0,
+          "fails": 2545,
+          "value": 0
+        },
+        "iteration_duration": {
+          "avg": 10638.002074574164,
+          "min": 1150.724873,
+          "med": 9651.890764,
+          "max": 29607.871958,
+          "p(90)": 18260.42655780002,
+          "p(95)": 22509.302260799985,
+          "p(99)": 27639.759665799997
+        },
+        "http_req_duration{expected_response:true}": {
+          "p(95)": 6042.063673999994,
+          "p(99)": 7675.555739799999,
+          "avg": 2110.9858892608986,
+          "min": 5.928955,
+          "med": 1142.542429,
+          "max": 10672.22871,
+          "p(90)": 5095.649611599999
+        },
+        "http_req_blocked": {
+          "p(99)": 17.376014039999948,
+          "avg": 0.8785491273084505,
+          "min": 0.003695,
+          "med": 0.016365,
+          "max": 403.096178,
+          "p(90)": 0.030681,
+          "p(95)": 0.17589639999999634
+        },
+        "data_sent": {
+          "count": 925907,
+          "rate": 14685.708369411363
+        },
+        "vus_max": {
+          "value": 100,
+          "min": 100,
+          "max": 100
+        },
+        "http_req_waiting": {
+          "p(99)": 7316.92409144,
+          "avg": 1991.6801290884036,
+          "min": 5.754432,
+          "med": 1139.321451,
+          "max": 8354.673661,
+          "p(90)": 4894.6525906,
+          "p(95)": 5870.100151599998
+        },
+        "data_received": {
+          "count": 352315914,
+          "rate": 5588043.687872123
+        },
+        "http_req_duration": {
+          "avg": 2110.9858892608986,
+          "min": 5.928955,
+          "med": 1142.542429,
+          "max": 10672.22871,
+          "p(90)": 5095.649611599999,
+          "p(95)": 6042.063673999994,
+          "p(99)": 7675.555739799999
+        },
+        "http_reqs": {
+          "count": 2545,
+          "rate": 40.365963104449925
+        },
+        "server_errors": {
+          "count": 0,
+          "rate": 0,
+          "thresholds": {
+            "count==0": false
+          }
+        },
+        "checks": {
+          "passes": 1138,
+          "fails": 0,
+          "value": 1
+        },
+        "bookings_not_confirmed": {
+          "count": 0,
+          "rate": 0,
+          "thresholds": {
+            "count==0": false
+          }
+        },
+        "time_to_confirm": {
+          "avg": 6114.458699472759,
+          "min": 490,
+          "med": 5950,
+          "max": 13777,
+          "p(90)": 10170.4,
+          "p(95)": 11585.6,
+          "p(99)": 12642.84,
+          "thresholds": {
+            "p(95)<3000": true
+          }
+        },
+        "seat_lost_to_another_buyer": {
+          "count": 4,
+          "rate": 0.06344355694216099
+        },
+        "http_req_tls_handshaking": {
+          "min": 0,
+          "med": 0,
+          "max": 0,
+          "p(90)": 0,
+          "p(95)": 0,
+          "p(99)": 0,
+          "avg": 0
+        },
+        "vus": {
+          "max": 100,
+          "value": 5,
+          "min": 5
+        }
+      },
+      "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+          "hold: 201": {
+            "name": "hold: 201",
+            "path": "::hold: 201",
+            "id": "037eaf96bb4c897a8f8cbd950af42647",
+            "passes": 569,
+            "fails": 0
+          },
+          "booking: 201": {
+            "name": "booking: 201",
+            "path": "::booking: 201",
+            "id": "2538b35cfefb467ee913e3bc3936ae45",
+            "passes": 569,
+            "fails": 0
+          }
+        }
+      }
+    }
+  }
+}

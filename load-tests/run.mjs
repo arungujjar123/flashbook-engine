@@ -13,6 +13,9 @@
  *     --vus N --seats N --users N --rate N --duration 30s
  *     --strategy naive|pessimistic|optimistic|redis-lua   (strategies; default: all four)
  *     --k6 auto|native|docker   --base-url http://host:port   --no-save
+ *     --docker-network NAME --k6-base-url URL   (k6 in Docker joins a compose network and
+ *       targets URL there, e.g. http://nginx; --base-url stays the host's view for checks)
+ *     --label text   (added to the result file name and record, e.g. before-fix)
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -55,7 +58,10 @@ const { values, positionals } = parseArgs({
     strategy: { type: 'string' },
     k6: { type: 'string', default: 'auto' },
     'base-url': { type: 'string' },
+    'docker-network': { type: 'string' },
+    'k6-base-url': { type: 'string' },
     'no-save': { type: 'boolean', default: false },
+    label: { type: 'string' },
   },
 });
 
@@ -198,13 +204,18 @@ function runK6(runner, script, baseUrl, extraEnv, summaryName) {
     ];
   } else {
     // Inside the container, "localhost" is the container itself; the host is host.docker.internal.
-    env.BASE_URL = baseUrl.replace(/\/\/(localhost|127\.0\.0\.1)/, '//host.docker.internal');
+    // Or, on a compose network, the API is reached by its service name, skipping the host's
+    // port forwarding (which caps throughput on Docker Desktop).
+    env.BASE_URL =
+      values['k6-base-url'] ??
+      baseUrl.replace(/\/\/(localhost|127\.0\.0\.1)/, '//host.docker.internal');
     command = 'docker';
     args = [
       'run',
       '--rm',
       '-i',
       '--add-host=host.docker.internal:host-gateway',
+      ...(values['docker-network'] ? ['--network', values['docker-network']] : []),
       '-v',
       `${HERE}:/scripts`,
       '-w',
@@ -264,7 +275,8 @@ function headline(summary) {
 function save(name, record) {
   if (values['no-save']) return;
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
-  const file = join(HERE, 'results', `${stamp}-${name}.json`);
+  const suffix = values.label ? `-${values.label.replace(/[^\w.-]+/g, '-')}` : '';
+  const file = join(HERE, 'results', `${stamp}-${name}${suffix}.json`);
   writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
   log(`saved ${file}`);
 }
@@ -281,9 +293,12 @@ async function main() {
     await waitForHealth(server.baseUrl);
     const common = {
       scenario,
+      label: values.label,
       params,
       k6Runner: runner,
       baseUrl: server.baseUrl,
+      k6BaseUrl: values['k6-base-url'],
+      dockerNetwork: values['docker-network'],
       machine: machine(),
     };
 
