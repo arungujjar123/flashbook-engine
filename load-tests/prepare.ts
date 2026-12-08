@@ -38,7 +38,16 @@ async function main() {
   if (!Number.isInteger(seats) || seats < 1 || seats > 5000) throw new Error('--seats: 1..5000');
   if (!Number.isInteger(users) || users < 1 || users > 20_000) throw new Error('--users: 1..20000');
 
-  await truncateAllTables(prisma);
+  // A running worker (e.g. the compose "scale" profile) can deadlock with TRUNCATE; retry.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await truncateAllTables(prisma);
+      break;
+    } catch (err) {
+      if (attempt >= 3) throw err;
+      await new Promise((r) => setTimeout(r, 500 * attempt));
+    }
+  }
 
   const rows = Array.from({ length: Math.ceil(seats / SEATS_PER_ROW) }, (_, i) => ({
     label: rowLabel(i),

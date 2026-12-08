@@ -6,6 +6,8 @@ generator client {
   provider     = "prisma-client"
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
+  // Explicit, so generation does not depend on finding tsconfig.json (e.g. during a Docker build).
+  importFileExtension = "js"
 }
 
 datasource db {
