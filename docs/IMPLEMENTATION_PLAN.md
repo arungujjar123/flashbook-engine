@@ -89,14 +89,14 @@ all Phase 2 tests still pass.
 This phase produces the numbers for the README and the resume.
 
 **Tasks**
-- [ ] `modules/bench`: the 4 strategies from architecture section 9 behind `BENCH_MODE=true`,
+- [x] `modules/bench`: the 4 strategies from architecture section 9 behind `BENCH_MODE=true`,
       on bench tables without the unique guard
-- [ ] k6 scripts in `load-tests/`:
+- [x] k6 scripts in `load-tests/`:
   - `seat-map.js`: read-heavy, many users refreshing the seat map
   - `contention.js`: e.g. 2,000 virtual users racing for 100 seats
   - `full-flow.js`: hold → book → webhook, end to end
   - `strategies.js`: same contention load against each bench strategy
-- [ ] After every run, execute the invariant checker and record oversold count
+- [x] After every run, execute the invariant checker and record oversold count
 - [ ] Save raw k6 summaries in `load-tests/results/` and note the machine (CPU, RAM) used
 - [ ] Run the API with 2 instances to show it scales horizontally (compose `--scale api=2` + nginx)
 - [ ] Profile one slow spot and fix it (missing index, N+1 query, pool size) with before/after numbers

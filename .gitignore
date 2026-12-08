@@ -6,3 +6,7 @@ coverage/
 !.env.example
 src/generated/
 *.log
+
+# Load tests: per-run fixture and raw k6 exports (the saved results embed the summary)
+load-tests/.fixture.json
+load-tests/results/raw/
