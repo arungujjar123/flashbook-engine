@@ -25,6 +25,7 @@
     "prisma:migrate:deploy": "prisma migrate deploy",
     "check:invariants": "tsx --env-file-if-exists=.env scripts/check-invariants.ts",
     "test:concurrency": "npm test -- tests/concurrency",
+    "load-test": "node load-tests/run.mjs",
     "worker": "tsx watch --env-file-if-exists=.env src/worker.ts",
     "start:worker": "node dist/worker.js"
   },
