@@ -29,3 +29,16 @@ describe('loadConfig', () => {
     );
   });
 });
+
+it('refuses BENCH_MODE in production', () => {
+  expect(() =>
+    loadConfig({
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+      REDIS_URL: 'redis://localhost:6379',
+      JWT_SECRET: 'x'.repeat(32),
+      PAYMENT_WEBHOOK_SECRET: 'w'.repeat(16),
+      NODE_ENV: 'production',
+      BENCH_MODE: 'true',
+    }),
+  ).toThrow(/BENCH_MODE/);
+});

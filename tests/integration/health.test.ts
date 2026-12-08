@@ -28,3 +28,8 @@ describe('GET /health', () => {
     expect(res.body.error).toMatchObject({ code: 'NOT_FOUND', requestId: expect.any(String) });
   });
 });
+
+it('does not expose /bench unless BENCH_MODE is on', async () => {
+  const res = await request(createApp()).get('/bench/stats');
+  expect(res.status).toBe(404);
+});
