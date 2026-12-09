@@ -55,6 +55,7 @@ describe('Redis seat locks', () => {
       code: 'SEAT_UNAVAILABLE',
       details: { unavailableSeatIds: [seatIds[0]] },
     });
+    expect(res.headers['x-rejected-by']).toBe('redis');
     expect(transaction).not.toHaveBeenCalled();
     // All or nothing in Redis too: the free seat was not locked.
     expect(await redis.exists(seatLockKey(show.id, seatIds[1]!))).toBe(0);
@@ -70,6 +71,7 @@ describe('Redis seat locks', () => {
 
     // ...but Postgres still says no, and Bob's locks are cleaned up.
     expect(res.status).toBe(409);
+    expect(res.headers['x-rejected-by']).toBe('postgres');
     expect(await redis.exists(...lockKeys(show.id, [seatIds[0]!, seatIds[1]!]))).toBe(0);
     expect(await prisma.showSeat.findUnique({ where: { id: seatIds[1] } })).toMatchObject({
       status: 'AVAILABLE',

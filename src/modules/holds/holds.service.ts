@@ -61,9 +61,10 @@ export async function createHold(userId: string, showId: string, seatIds: string
   const reserved = await reserveSeats(showId, holdId, seatIds, config.HOLD_TTL_SECONDS);
   if (!reserved.ok) {
     holdConflicts.inc({ layer: 'redis' });
+    // Which safety layer stopped the request: shown by the demo UI's race page.
     throw new ConflictError('SEAT_UNAVAILABLE', 'One or more seats are no longer available', {
       unavailableSeatIds: reserved.takenSeatIds,
-    });
+    }).withHeader('X-Rejected-By', 'redis');
   }
 
   let hold: Awaited<ReturnType<typeof getHoldDetails>>;
@@ -96,7 +97,7 @@ export async function createHold(userId: string, showId: string, seatIds: string
     await releaseSeats(showId, holdId, seatIds);
     if (err instanceof SeatsUnavailable) {
       holdConflicts.inc({ layer: 'postgres' });
-      throw await explainUnavailable(showId, seatIds);
+      throw (await explainUnavailable(showId, seatIds)).withHeader('X-Rejected-By', 'postgres');
     }
     throw err;
   }

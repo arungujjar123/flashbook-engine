@@ -37,6 +37,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   }
 
   if (status >= 500) req.log.error({ err }, 'unhandled error');
+  if (err instanceof AppError) res.set(err.headers);
 
   res.status(status).json({
     error: { code, message, ...(details !== undefined && { details }), requestId: req.id },

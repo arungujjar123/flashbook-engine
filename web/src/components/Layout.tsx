@@ -22,6 +22,12 @@ export function Layout() {
           <NavLink to="/book" className={navClass}>
             Book
           </NavLink>
+          <NavLink to="/race" className={navClass}>
+            Race demo
+          </NavLink>
+          <NavLink to="/how-it-works" className={navClass}>
+            How it works
+          </NavLink>
           <NavLink to="/me" className={navClass}>
             My bookings
           </NavLink>
