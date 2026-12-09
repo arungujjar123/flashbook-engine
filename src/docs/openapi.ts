@@ -187,6 +187,34 @@ const schemas: Record<string, JsonSchema> = {
       },
     },
   },
+  BookingListItem: {
+    type: 'object',
+    properties: {
+      id: uuid,
+      status: { enum: ['PENDING_PAYMENT', 'CONFIRMED', 'EXPIRED', 'FAILED'] },
+      totalPaise: { type: 'integer' },
+      createdAt: dateTime,
+      show: {
+        type: 'object',
+        properties: {
+          id: uuid,
+          startsAt: dateTime,
+          title: { type: 'string' },
+          venue: {
+            type: 'object',
+            properties: { name: { type: 'string' }, city: { type: 'string' } },
+          },
+        },
+      },
+      seats: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: { row: { type: 'string' }, number: { type: 'integer' } },
+        },
+      },
+    },
+  },
   BookingDetail: {
     type: 'object',
     properties: {
@@ -383,6 +411,35 @@ export function buildOpenApiSpec() {
         },
       },
       '/bookings': {
+        get: {
+          tags: ['Booking'],
+          summary: 'Your bookings, newest first',
+          security: user,
+          parameters: [
+            { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100 } },
+            { name: 'offset', in: 'query', schema: { type: 'integer', minimum: 0 } },
+          ],
+          responses: {
+            200: {
+              description: 'A page of bookings',
+              ...json({
+                type: 'object',
+                properties: {
+                  data: { type: 'array', items: ref('BookingListItem') },
+                  page: {
+                    type: 'object',
+                    properties: {
+                      limit: { type: 'integer' },
+                      offset: { type: 'integer' },
+                      total: { type: 'integer' },
+                    },
+                  },
+                },
+              }),
+            },
+            ...pick(400, 401),
+          },
+        },
         post: {
           tags: ['Booking'],
           summary: 'Check out a hold',
@@ -438,6 +495,31 @@ export function buildOpenApiSpec() {
           security: user,
           requestBody: { required: true, ...json(body(createShowSchema)) },
           responses: { 201: { description: 'Show' }, ...pick(400, 401, 403, 404) },
+        },
+      },
+      '/admin/shows/{id}/reset': {
+        post: {
+          tags: ['Admin'],
+          summary: 'Free every seat of a show (demo reset)',
+          description:
+            'Deletes the bookings, payments and holds of the show and makes every seat available again, ' +
+            'in Postgres and Redis. Meant for the public demo show, which visitors fill up.',
+          security: user,
+          parameters: [idPath('Show id')],
+          responses: {
+            200: {
+              description: 'What was freed',
+              ...json({
+                type: 'object',
+                properties: {
+                  showId: uuid,
+                  seatsFreed: { type: 'integer' },
+                  holdsDeleted: { type: 'integer' },
+                },
+              }),
+            },
+            ...pick(400, 401, 403, 404),
+          },
         },
       },
       '/webhooks/payment': {

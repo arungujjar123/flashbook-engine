@@ -4,6 +4,7 @@ const ITEMS = [
   { label: 'Silver', className: 'bg-sky-500' },
   { label: 'Held', className: 'bg-white ring-2 ring-white/60' },
   { label: 'Booked', className: 'bg-slate-700' },
+  { label: 'Selected / yours', className: 'bg-emerald-400 ring-2 ring-emerald-200' },
 ];
 
 export function Legend() {

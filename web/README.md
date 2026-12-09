@@ -21,3 +21,4 @@ puts a year ahead so it never stops taking holds.
 | --------------- | ------------------------------------------------------------ |
 | `/`             | What the engine is                                           |
 | `/book/:showId` | Live seat map (polled every 1.5 s; unchanged maps are `304`) |
+| `/me`           | My bookings                                                  |

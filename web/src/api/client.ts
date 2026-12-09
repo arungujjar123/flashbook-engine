@@ -8,6 +8,7 @@ export class ApiError extends Error {
     message: string,
     readonly requestId: string | null,
     readonly retryAfterSeconds: number | null = null,
+    readonly details: unknown = undefined,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -68,6 +69,7 @@ export async function request<T>(
       error?.message ?? res.statusText,
       error?.requestId ?? requestId,
       Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
+      error?.details,
     );
   }
 

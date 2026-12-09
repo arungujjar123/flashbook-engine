@@ -111,3 +111,43 @@ describe('GET /bookings/:id', () => {
     expect(other.status).toBe(404);
   });
 });
+
+describe('GET /bookings', () => {
+  it("lists only the caller's bookings, newest first, with show and seats", async () => {
+    const first = await holdSeats(alice, 1);
+    const second = await holdSeats(alice, 2);
+    const other = await holdSeats(bob, 1);
+    const a1 = (await checkout(alice, first.id)).body as { id: string };
+    const a2 = (await checkout(alice, second.id)).body as { id: string };
+    await checkout(bob, other.id);
+
+    const res = await request(app).get('/bookings').set('Authorization', alice.auth);
+
+    expect(res.status).toBe(200);
+    expect(res.body.page).toEqual({ limit: 20, offset: 0, total: 2 });
+    expect(res.body.data.map((b: { id: string }) => b.id)).toEqual([a2.id, a1.id]);
+    expect(res.body.data[0]).toMatchObject({
+      status: 'PENDING_PAYMENT',
+      totalPaise: second.totalPaise,
+      show: {
+        id: expect.any(String),
+        title: expect.any(String),
+        venue: { name: expect.any(String) },
+      },
+    });
+    expect(res.body.data[0].seats).toHaveLength(2);
+  });
+
+  it('pages with limit and offset', async () => {
+    for (const count of [1, 1, 1]) await checkout(alice, (await holdSeats(alice, count)).id);
+    const res = await request(app)
+      .get('/bookings?limit=2&offset=2')
+      .set('Authorization', alice.auth);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.page.total).toBe(3);
+  });
+
+  it('requires a token', async () => {
+    expect((await request(app).get('/bookings')).status).toBe(401);
+  });
+});

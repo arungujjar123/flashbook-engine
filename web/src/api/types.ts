@@ -55,3 +55,51 @@ export interface Page<T> {
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: unknown; requestId?: string };
 }
+
+export type HoldStatus = 'ACTIVE' | 'CONVERTED' | 'RELEASED' | 'EXPIRED';
+export type BookingStatus = 'PENDING_PAYMENT' | 'CONFIRMED' | 'EXPIRED' | 'FAILED';
+
+export interface Hold {
+  id: string;
+  showId: string;
+  status: HoldStatus;
+  expiresAt: string;
+  createdAt: string;
+  seats: (Omit<Seat, 'status'> & { status: SeatStatus })[];
+  totalPaise: number;
+}
+
+export interface BookingCreated {
+  id: string;
+  status: BookingStatus;
+  holdId: string;
+  showId: string;
+  totalPaise: number;
+  expiresAt: string;
+  payment: { providerRef: string };
+}
+
+export interface BookingDetail {
+  id: string;
+  showId: string;
+  holdId: string;
+  status: BookingStatus;
+  totalPaise: number;
+  expiresAt: string;
+  createdAt: string;
+  seats: Omit<Seat, 'status'>[];
+  payments: {
+    providerRef: string;
+    status: 'SUCCEEDED' | 'FAILED' | 'REFUND_PENDING';
+    amountPaise: number;
+  }[];
+}
+
+export interface BookingListItem {
+  id: string;
+  status: BookingStatus;
+  totalPaise: number;
+  createdAt: string;
+  show: { id: string; startsAt: string; title: string; venue: { name: string; city: string } };
+  seats: { row: string; number: number }[];
+}
