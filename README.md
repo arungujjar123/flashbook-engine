@@ -52,6 +52,7 @@ curl -s localhost:3000/shows/<showId>/seats | jq .summary
 | GET    | `/bookings/:id`                                  | user  | Booking status, seats and payments              |
 | POST   | `/webhooks/payment`                              | HMAC  | Payment result from the (mock) gateway          |
 | GET    | `/health`                                        | none  | Postgres and Redis checks                       |
+| GET    | `/metrics`                                       | none* | Prometheus metrics (*token if `METRICS_TOKEN`)  |
 
 Errors always look like `{ "error": { "code", "message", "details?", "requestId" } }`.
 
@@ -84,6 +85,23 @@ while the first request is still running gets `409 REQUEST_IN_PROGRESS`.
    guarantee and still holds if Redis is wrong or down.
 3. The seat map is served from Redis and updated after each commit (`X-Cache: HIT`).
 4. A BullMQ delayed job expires the hold; a sweep catches holds whose job was lost.
+
+## Monitoring
+
+`/metrics` serves Prometheus metrics: request latency by route, `holds_created_total`,
+`hold_conflicts_total{layer="redis"|"postgres"}`, `bookings_confirmed_total`,
+`payment_webhooks_total{outcome}`, queue depth (`queue_jobs{state}`, `queue_waiting_jobs`) and
+Node's defaults. The worker serves its own on port 9091 (`holds_expired_total`). Set
+`METRICS_TOKEN` to require `Authorization: Bearer <token>` on a public deploy.
+
+```bash
+docker compose --profile monitoring up -d   # Prometheus :9090, Grafana :3001 (no login)
+npm run dev & npm run worker                # scraped on the host; or use the "scale" profile
+```
+
+Grafana opens on the **FlashBook Engine** dashboard: requests and p95 per route, 5xx, holds
+and conflicts by layer, confirmations, webhook outcomes, expiries, queue depth, event loop lag,
+CPU and memory.
 
 ## Load test results
 

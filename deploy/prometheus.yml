@@ -1,0 +1,21 @@
+# Prometheus for `docker compose --profile monitoring up -d`.
+# Scrapes the API and worker wherever they run: on the host (npm run dev / npm run worker),
+# or in compose (profile "scale"). Targets that are not running simply show as down.
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: api
+    static_configs:
+      - targets: ['host.docker.internal:3000']
+        labels: { instance_of: host }
+    dns_sd_configs:
+      - names: ['api']
+        type: A
+        port: 3000
+    # If METRICS_TOKEN is set, uncomment and put the same value here:
+    # authorization: { credentials: '<METRICS_TOKEN>' }
+
+  - job_name: worker
+    static_configs:
+      - targets: ['host.docker.internal:9091', 'worker:9091']
