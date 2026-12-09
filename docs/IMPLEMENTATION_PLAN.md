@@ -112,8 +112,8 @@ This phase produces the numbers for the README and the resume.
 - [x] Optional compose profile `monitoring` with Prometheus + Grafana and a saved dashboard
 - [x] Swagger UI at `/docs` from an OpenAPI spec
 - [x] Multi-stage `Dockerfile`; api and worker run from the same image (done early, for Phase 4 scaling)
-- [ ] Deploy: Render (web service + background worker + Postgres + Key Value) or AWS EC2 with compose
-- [ ] README: one-paragraph pitch, architecture diagram, how to run, load-test table, design decisions,
+- [x] Deploy: Render (web service + background worker + Postgres + Key Value) or AWS EC2 with compose
+- [x] README: one-paragraph pitch, architecture diagram, how to run, load-test table, design decisions,
       "what I would do next"
 
 **Done when:** a live URL serves `/docs`, and a stranger can run the project locally with two commands.
