@@ -22,7 +22,7 @@ run('npm', ['run', 'seed']);
 if (!existsSync('web/dist/index.html')) run('npm', ['run', 'web:build']);
 
 console.log(
-  '\nAPI on http://localhost:3000, docs on http://localhost:3000/docs (Ctrl+C to stop)\n',
+  '\nUI on http://localhost:3000, API docs on http://localhost:3000/docs (Ctrl+C to stop)\n',
 );
 const api = spawn('npx', ['tsx', '--env-file-if-exists=.env', 'src/server.ts'], {
   stdio: 'inherit',
