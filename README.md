@@ -1,14 +1,50 @@
 # FlashBook Engine
 
 A ticket-booking backend built for flash sales: thousands of people racing for the same seats,
-with **zero double bookings** and no seat stuck on hold forever.
+with **zero double bookings** and no seat stuck on hold forever. Seats are locked in two layers
+(an atomic Redis Lua script turns losers away in about a millisecond, then a conditional
+Postgres `UPDATE` and a unique constraint make the final call). Unpaid holds expire through
+BullMQ jobs with a reconciliation sweep behind them, payments arrive as signed and idempotent
+webhooks, and every write can be retried safely with an `Idempotency-Key`. Under k6 with 2,000
+users racing for 100 seats it sold each seat exactly once, every run.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design and
+**Live demo:** <https://flashbook-engine.onrender.com/docs> (Swagger UI, free plan: the first
+request after 15 idle minutes takes about a minute while the service wakes up). Log in as
+`user1@flashbook.dev` / `Password123!`, click **Authorize**, and hold some seats.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full design and
 [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the build plan.
 
-## Run locally
+## Architecture
+
+```mermaid
+flowchart LR
+  C[Clients] --> LB[nginx / Render proxy]
+  LB --> A1[API instance]
+  LB --> A2[API instance]
+  A1 & A2 -- "1. Lua: lock all seats or none" --> R[(Redis)]
+  A1 & A2 -- "2. conditional UPDATE + unique constraint" --> P[(Postgres)]
+  A1 & A2 -- "seat map cache" --> R
+  A1 & A2 -- "expire-hold job (delayed)" --> Q[[BullMQ queue in Redis]]
+  Q --> W[Worker: expire holds, sweep, purge keys]
+  W --> P
+  G[Mock payment gateway] -- "signed webhook" --> A1
+  M[Prometheus + Grafana] -. scrape /metrics .-> A1 & W
+```
+
+## Quick start
 
 Requires Node.js 22.12+ and Docker.
+
+```bash
+npm install
+npm run demo      # Postgres + Redis in Docker, migrations, demo data, API with worker on :3000
+```
+
+Then open <http://localhost:3000/docs>. `npm run demo` resets the dev database each time; the
+manual steps below keep your data.
+
+## Run locally (step by step)
 
 ```bash
 cp .env.example .env
@@ -164,7 +200,9 @@ map it added nothing: at that rate the laptop's CPU, shared with k6, is the limi
 
 | Script                                                        | What it does                                        |
 | ------------------------------------------------------------- | --------------------------------------------------- |
+| `npm run demo`                                                | Everything in one command (resets the dev database) |
 | `npm run dev`                                                 | Start the API with hot reload                       |
+| `npm run start:prod`                                          | Apply migrations, then start `dist/server.js`       |
 | `npm run build` / `npm start`                                 | Compile to `dist/` and run it                       |
 | `npm run prisma:migrate`                                      | Apply / create migrations in the dev database       |
 | `npm run seed`                                                | Wipe the dev database and load sample data          |
@@ -175,3 +213,48 @@ Tests run against a separate database (`TEST_DATABASE_URL`, default `flashbook_t
 created and migrated automatically, so they never touch your dev data. The test database name must
 end in `_test`. `npm test` runs Jest with `--experimental-vm-modules` because the Prisma 7 client
 loads its query engine through a dynamic `import()`.
+
+## Deployment
+
+The live demo runs on free plans: a Render web service (Docker, Singapore), Render Key Value for
+Redis, and Postgres on Supabase in its own role and schema (`?schema=flashbook` in
+`DATABASE_URL`). Render's free plan has no background workers and no pre-deploy step, so:
+
+- `RUN_WORKER_IN_API=true` runs the holds worker inside the API process. While the service
+  sleeps nothing expires; on wake-up the reconciliation sweep expires every hold that lapsed.
+- The start command is `npm run start:prod`, which runs `prisma migrate deploy` first.
+- `METRICS_TOKEN` protects `/metrics`, and `SEED_ADMIN_PASSWORD` gives the admin account a
+  password that is not in this repository.
+
+On a paid plan, run the same image twice: the API with `npm run start:prod`, and a background
+worker with `node dist/worker.js` and `RUN_WORKER_IN_API` unset.
+
+## Design decisions
+
+- **Redis in front, Postgres as the judge.** Redis alone can lose a lock (eviction, failover),
+  Postgres alone queues every loser on a row lock. The Lua script rejects most losers cheaply;
+  the conditional `UPDATE` and the unique constraint on confirmed seats are what actually
+  guarantee no double booking. The strategy experiment above shows why.
+- **Holds expire twice over.** Each hold gets a delayed job, and a periodic sweep catches any
+  job lost to a Redis flush or a crash. Expiry is a conditional update, so both can run safely.
+- **Webhooks are the source of truth for payment.** They are HMAC-signed, recorded by their unique provider
+  reference (duplicates are no-ops), and a payment for an expired hold becomes `REFUND_PENDING`
+  rather than selling a seat someone else now holds.
+- **Idempotency in middleware.** A Redis in-flight lock plus stored replies make client retries
+  safe without each handler caring about them.
+- **The seat map is cached as a whole.** Layout and status live in Redis and the JSON and ETag
+  are built once per change, so a busy show costs one hash read per request, or a `304`.
+- **One codebase, one image.** API and worker share code and the Docker image; only the
+  command differs, which is also what makes the single-process free deploy possible.
+
+## What I would do next
+
+- A real payment provider (Stripe test mode) in place of the mock gateway, with refunds that
+  actually run for `REFUND_PENDING` payments.
+- A virtual waiting room for the first seconds of a sale, so the API admits users at a fixed
+  rate instead of shedding load with `409`s and `429`s.
+- Refresh tokens and logout; the API has only 15-minute access tokens today.
+- Run load tests on separate machines (k6 apart from the API) to find the real ceiling, and
+  add a read replica for catalogue and seat-map reads.
+- Tracing with OpenTelemetry, so one slow hold can be followed through Redis, Postgres and
+  the queue.
