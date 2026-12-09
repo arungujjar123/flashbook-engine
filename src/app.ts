@@ -15,8 +15,14 @@ import { holdsRouter } from '@/modules/holds/holds.router';
 import { metricsRouter } from '@/modules/metrics/metrics.router';
 import { webhooksRouter } from '@/modules/payments/webhook.router';
 import { showsRouter } from '@/modules/seats/seats.router';
+import { webRouter } from '@/web/web.router';
 
-export function createApp() {
+export interface AppOptions {
+  /** Directory of the built demo UI (web/dist); it is served only if it exists. */
+  webDistDir?: string;
+}
+
+export function createApp(options: AppOptions = {}) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -46,6 +52,10 @@ export function createApp() {
   app.use(holdsRouter);
   app.use('/bookings', bookingsRouter);
   if (config.BENCH_MODE) app.use('/bench', benchRouter);
+
+  // The demo UI, last so API routes always win.
+  const web = webRouter(options.webDistDir);
+  if (web) app.use(web);
 
   app.use(notFound);
   app.use(errorHandler);
