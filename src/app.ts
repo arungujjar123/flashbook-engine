@@ -2,6 +2,7 @@ import express from 'express';
 import { pinoHttp } from 'pino-http';
 import { config } from '@/config';
 import { logger } from '@/lib/logger';
+import { metricsMiddleware } from '@/lib/metrics';
 import { requestId } from '@/middleware/request-id';
 import { errorHandler, notFound } from '@/middleware/error-handler';
 import { authRouter } from '@/modules/auth/auth.router';
@@ -10,6 +11,7 @@ import { bookingsRouter } from '@/modules/bookings/bookings.router';
 import { adminRouter, eventsRouter } from '@/modules/catalog/catalog.router';
 import { healthRouter } from '@/modules/health/health.router';
 import { holdsRouter } from '@/modules/holds/holds.router';
+import { metricsRouter } from '@/modules/metrics/metrics.router';
 import { webhooksRouter } from '@/modules/payments/webhook.router';
 import { showsRouter } from '@/modules/seats/seats.router';
 
@@ -20,11 +22,13 @@ export function createApp() {
   // Behind a load balancer, take the client IP from X-Forwarded-For (used by rate limits).
   app.set('trust proxy', config.TRUST_PROXY ? 1 : false);
   app.use(requestId);
+  app.use(metricsMiddleware);
   app.use(
     pinoHttp({
       logger,
       genReqId: (req) => req.id,
-      autoLogging: { ignore: (req) => req.url === '/health' },
+      // Health checks and Prometheus scrapes would drown out real traffic in the logs.
+      autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/metrics' },
     }),
   );
   // Before express.json: webhook signatures are checked against the raw body.
@@ -32,6 +36,7 @@ export function createApp() {
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/health', healthRouter);
+  app.use('/metrics', metricsRouter);
   app.use('/auth', authRouter);
   app.use('/admin', adminRouter);
   app.use('/events', eventsRouter);

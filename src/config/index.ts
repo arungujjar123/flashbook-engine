@@ -32,6 +32,12 @@ const envSchema = z.object({
   /** Mounts /bench: the locking-strategy experiment, with no auth. Never in production. */
   BENCH_MODE: z.stringbool().default(false),
 
+  // Observability
+  /** If set, GET /metrics requires `Authorization: Bearer <token>` (set it on public deploys). */
+  METRICS_TOKEN: z.string().min(16).optional(),
+  /** Port the worker serves its own /metrics on. */
+  WORKER_METRICS_PORT: z.coerce.number().int().positive().default(9091),
+
   // Worker
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
   /** How often the reconciliation sweep looks for ACTIVE holds whose expiry job was lost. */

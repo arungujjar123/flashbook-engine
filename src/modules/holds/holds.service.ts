@@ -3,6 +3,7 @@ import { config } from '@/config';
 import { cancelHoldExpiry, scheduleHoldExpiry } from '@/jobs/hold-expiry-queue';
 import type { AppError } from '@/lib/errors';
 import { BadRequestError, ConflictError, NotFoundError } from '@/lib/errors';
+import { holdConflicts, holdsCreated, holdsExpired } from '@/lib/metrics';
 import { prisma } from '@/lib/prisma';
 import { type Tx, TX_OPTIONS, lockHold } from '@/lib/tx';
 import { releaseSeats, reserveSeats } from '@/modules/seats/seat-locks';
@@ -59,6 +60,7 @@ export async function createHold(userId: string, showId: string, seatIds: string
 
   const reserved = await reserveSeats(showId, holdId, seatIds, config.HOLD_TTL_SECONDS);
   if (!reserved.ok) {
+    holdConflicts.inc({ layer: 'redis' });
     throw new ConflictError('SEAT_UNAVAILABLE', 'One or more seats are no longer available', {
       unavailableSeatIds: reserved.takenSeatIds,
     });
@@ -92,7 +94,10 @@ export async function createHold(userId: string, showId: string, seatIds: string
   } catch (err) {
     // Postgres said no (or failed): give the Redis locks back so the seats are not blocked.
     await releaseSeats(showId, holdId, seatIds);
-    if (err instanceof SeatsUnavailable) throw await explainUnavailable(showId, seatIds);
+    if (err instanceof SeatsUnavailable) {
+      holdConflicts.inc({ layer: 'postgres' });
+      throw await explainUnavailable(showId, seatIds);
+    }
     throw err;
   }
 
@@ -100,6 +105,7 @@ export async function createHold(userId: string, showId: string, seatIds: string
     syncSeatsToRedis({ showId, holdId, seatIds, status: 'HELD' }),
     scheduleHoldExpiry(holdId, hold.expiresAt),
   ]);
+  holdsCreated.inc();
   return hold;
 }
 
@@ -219,5 +225,6 @@ export async function expireHold(holdId: string): Promise<boolean> {
     return endHoldLocked(tx, hold, 'EXPIRED');
   }, TX_OPTIONS);
   await syncSeatsToRedis(change);
+  if (change) holdsExpired.inc();
   return change !== null;
 }

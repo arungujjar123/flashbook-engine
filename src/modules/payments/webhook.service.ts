@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { bookingsConfirmed, paymentWebhooks } from '@/lib/metrics';
 import type { PaymentStatus } from '@/generated/prisma/client';
 import { NotFoundError } from '@/lib/errors';
 import { cancelHoldExpiry } from '@/jobs/hold-expiry-queue';
@@ -26,6 +27,8 @@ export type WebhookOutcome =
  */
 export async function processPaymentWebhook(payload: WebhookPayload): Promise<WebhookOutcome> {
   const { outcome, change } = await processInTransaction(payload);
+  paymentWebhooks.inc({ outcome });
+  if (outcome === 'CONFIRMED') bookingsConfirmed.inc();
   // The hold ended here (paid or released), so its expiry job has nothing left to do.
   await Promise.all([syncSeatsToRedis(change), change && cancelHoldExpiry(change.holdId)]);
   return outcome;

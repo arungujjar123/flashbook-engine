@@ -85,6 +85,35 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # --- Monitoring (profile "monitoring"): Prometheus on :9090, Grafana on :3001 ---
+  # docker compose --profile monitoring up -d   (dashboard: FlashBook > FlashBook Engine)
+  prometheus:
+    profiles: ['monitoring']
+    image: prom/prometheus:v3.5.0
+    ports:
+      - '9090:9090'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    profiles: ['monitoring']
+    image: grafana/grafana:12.1.0
+    ports:
+      - '3001:3000'
+    environment:
+      # Local only: open without a login.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/flashbook.json
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+
 volumes:
   postgres-data:
   redis-data:
