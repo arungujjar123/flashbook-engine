@@ -1,6 +1,8 @@
 /**
  * Dev seed: wipes the database, then creates
- *   1 admin, 50 users, 1 venue with 500 seats (rows A-T x 25, 3 tiers), 1 event and 2 shows.
+ *   1 admin, 50 users, 1 venue with 500 seats (rows A-T x 25, 3 tiers), 1 event and 3 shows:
+ *   two tomorrow, and a demo show a year ahead that the web UI books into and that never goes
+ *   stale (holds are refused once a show has started).
  * Run with `npm run seed` (or `npx prisma db seed`).
  */
 import { prisma } from '@/lib/prisma';
@@ -51,8 +53,9 @@ async function main() {
   const tomorrow = new Date(Date.now() + 24 * HOUR_MS);
   tomorrow.setUTCHours(12, 30, 0, 0); // 18:00 IST
   const pricesPaise = { PREMIUM: 50_000, GOLD: 30_000, SILVER: 15_000 };
+  const demoShowStart = new Date(tomorrow.getTime() + 365 * 24 * HOUR_MS);
   const shows = await Promise.all(
-    [tomorrow, new Date(tomorrow.getTime() + 4 * HOUR_MS)].map((startsAt) =>
+    [tomorrow, new Date(tomorrow.getTime() + 4 * HOUR_MS), demoShowStart].map((startsAt) =>
       createShow({ eventId: event.id, venueId: venue.id, startsAt, pricesPaise }),
     ),
   );
@@ -63,7 +66,7 @@ Seed complete
   password for every user account: ${PASSWORD}${ADMIN_PASSWORD === PASSWORD ? ' (admin too)' : ' (admin: SEED_ADMIN_PASSWORD)'}
   venue:  ${venue.name} (${venue.totalSeats} seats) ${venue.id}
   event:  ${event.title} ${event.id}
-  shows:  ${shows.map((show) => show.id).join(', ')}
+  shows:  ${shows.map((show) => show.id).join(', ')} (the last is the web UI's demo show)
 `);
 }
 
