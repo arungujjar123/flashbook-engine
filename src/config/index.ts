@@ -39,6 +39,8 @@ const envSchema = z.object({
   WORKER_METRICS_PORT: z.coerce.number().int().positive().default(9091),
 
   // Worker
+  /** Run the holds worker inside the API process (single-process hosting, e.g. a free plan). */
+  RUN_WORKER_IN_API: z.stringbool().default(false),
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(100).default(10),
   /** How often the reconciliation sweep looks for ACTIVE holds whose expiry job was lost. */
   HOLD_SWEEP_INTERVAL_MS: z.coerce.number().int().min(1000).default(60_000),

@@ -9,6 +9,8 @@ import { hashPassword } from '@/modules/auth/auth.service';
 import { createEvent, createShow, createVenue } from '@/modules/catalog/catalog.service';
 
 const PASSWORD = 'Password123!';
+/** Set on any public deploy: everyone can read the default in this file. */
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD ?? PASSWORD;
 const USER_COUNT = 50;
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -20,7 +22,13 @@ async function main() {
 
   // One hash for every seeded account keeps the seed fast; they all share the same password.
   const passwordHash = await hashPassword(PASSWORD);
-  await prisma.user.create({ data: { email: 'admin@flashbook.dev', passwordHash, role: 'ADMIN' } });
+  await prisma.user.create({
+    data: {
+      email: 'admin@flashbook.dev',
+      passwordHash: ADMIN_PASSWORD === PASSWORD ? passwordHash : await hashPassword(ADMIN_PASSWORD),
+      role: 'ADMIN',
+    },
+  });
   await prisma.user.createMany({
     data: Array.from({ length: USER_COUNT }, (_, i) => ({
       email: `user${i + 1}@flashbook.dev`,
@@ -52,7 +60,7 @@ async function main() {
   console.log(`
 Seed complete
   users:  admin@flashbook.dev (ADMIN), user1..user${USER_COUNT}@flashbook.dev
-  password for every account: ${PASSWORD}
+  password for every user account: ${PASSWORD}${ADMIN_PASSWORD === PASSWORD ? ' (admin too)' : ' (admin: SEED_ADMIN_PASSWORD)'}
   venue:  ${venue.name} (${venue.totalSeats} seats) ${venue.id}
   event:  ${event.title} ${event.id}
   shows:  ${shows.map((show) => show.id).join(', ')}

@@ -1,5 +1,6 @@
 import { createApp } from '@/app';
 import { config } from '@/config';
+import { startHoldsWorker } from '@/jobs/holds-worker';
 import { logger } from '@/lib/logger';
 import { prisma } from '@/lib/prisma';
 import { closeHoldsQueue } from '@/lib/queue';
@@ -7,6 +8,12 @@ import { redis } from '@/lib/redis';
 
 async function main() {
   await redis.connect();
+
+  // Hosts without a separate worker process (e.g. Render's free plan) can run the holds worker
+  // here. With the API asleep nothing expires, but on wake-up the reconciliation sweep catches
+  // every hold that expired meanwhile.
+  const worker = config.RUN_WORKER_IN_API ? await startHoldsWorker() : null;
+  if (worker) logger.info('holds worker running inside the API process');
 
   const server = createApp().listen(config.PORT, () => {
     logger.info({ port: config.PORT, env: config.NODE_ENV }, 'API listening');
@@ -29,6 +36,7 @@ async function main() {
     }, 10_000).unref();
 
     server.close(async () => {
+      await worker?.close();
       await Promise.allSettled([closeHoldsQueue(), prisma.$disconnect(), redis.quit()]);
       clearTimeout(force);
       process.exit(0);
