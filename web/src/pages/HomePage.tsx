@@ -26,7 +26,19 @@ export function HomePage() {
             to="/book"
             className="rounded-lg bg-emerald-500 px-5 py-2.5 font-semibold text-slate-950 hover:bg-emerald-400"
           >
-            Open the seat map
+            Book seats
+          </Link>
+          <Link
+            to="/race"
+            className="rounded-lg border border-emerald-500/60 px-5 py-2.5 font-semibold text-emerald-300 hover:bg-emerald-500/10"
+          >
+            🏁 Race demo
+          </Link>
+          <Link
+            to="/how-it-works"
+            className="rounded-lg border border-slate-700 px-5 py-2.5 font-semibold hover:bg-slate-900"
+          >
+            How it works
           </Link>
           <a
             href="/docs"

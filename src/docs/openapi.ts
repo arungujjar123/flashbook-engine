@@ -387,7 +387,14 @@ export function buildOpenApiSpec() {
           requestBody: { required: true, ...json(body(createHoldSchema)) },
           responses: {
             201: { description: 'Seats held', ...json(ref('Hold')) },
-            ...pick(400, 401, 404, 409, 422, 429),
+            409: {
+              description:
+                'Seats taken (`SEAT_UNAVAILABLE`), sale not open, or the same Idempotency-Key still ' +
+                'running. On `SEAT_UNAVAILABLE`, `X-Rejected-By` says which layer said no.',
+              headers: { 'X-Rejected-By': { schema: { enum: ['redis', 'postgres'] } } },
+              ...json(ref('Error')),
+            },
+            ...pick(400, 401, 404, 422, 429),
           },
         },
       },

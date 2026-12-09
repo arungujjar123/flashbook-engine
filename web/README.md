@@ -17,8 +17,10 @@ The UI logs in as seeded demo users (`user1`..`user50`) and caches each token in
 because logins are rate limited per IP. It books into the show that starts last, which the seed
 puts a year ahead so it never stops taking holds.
 
-| Path            | Page                                                         |
-| --------------- | ------------------------------------------------------------ |
-| `/`             | What the engine is                                           |
-| `/book/:showId` | Live seat map (polled every 1.5 s; unchanged maps are `304`) |
-| `/me`           | My bookings                                                  |
+| Path            | Page                                                          |
+| --------------- | ------------------------------------------------------------- |
+| `/`             | What the engine is                                            |
+| `/book/:showId` | Live seat map (polled every 1.5 s; unchanged maps are `304`)  |
+| `/race`         | Two users race for one seat (or two seats, or a double click) |
+| `/how-it-works` | The three safety layers and the load-test results             |
+| `/me`           | My bookings                                                   |

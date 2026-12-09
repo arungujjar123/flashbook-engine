@@ -14,7 +14,7 @@ afterAll(() => rmSync(dist, { recursive: true, force: true }));
 const app = createApp({ webDistDir: dist });
 
 describe('demo UI', () => {
-  it.each(['/', '/book', '/book/some-show-id', '/me'])(
+  it.each(['/', '/book', '/book/some-show-id', '/race', '/how-it-works', '/me'])(
     'serves index.html for the UI route %s',
     async (url) => {
       const res = await request(app).get(url);

@@ -1,4 +1,7 @@
 export class AppError extends Error {
+  /** Extra response headers for this error, set by the error handler. */
+  readonly headers: Record<string, string> = {};
+
   constructor(
     public readonly statusCode: number,
     public readonly code: string,
@@ -7,6 +10,11 @@ export class AppError extends Error {
   ) {
     super(message);
     this.name = 'AppError';
+  }
+
+  withHeader(name: string, value: string): this {
+    this.headers[name] = value;
+    return this;
   }
 }
 

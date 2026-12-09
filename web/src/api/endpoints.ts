@@ -61,8 +61,8 @@ export const createHold = async (showId: string, seatIds: string[]) =>
 
 export const getHold = async (holdId: string) => (await asUser<Hold>(`/holds/${holdId}`)).data;
 
-export const releaseHold = async (holdId: string) => {
-  await asUser<void>(`/holds/${holdId}`, { method: 'DELETE' });
+export const releaseHold = async (holdId: string, email?: string) => {
+  await asUser<void>(`/holds/${holdId}`, { method: 'DELETE' }, email);
 };
 
 export const createBooking = async (holdId: string) =>
