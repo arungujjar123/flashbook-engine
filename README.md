@@ -37,7 +37,11 @@ curl -s localhost:3000/events | jq
 curl -s localhost:3000/shows/<showId>/seats | jq .summary
 ```
 
-## API so far
+## API
+
+Interactive docs at **`/docs`** (Swagger UI): register, click **Authorize**, paste the token
+and try the booking flow. Request bodies in the spec are generated from the same zod schemas
+that validate them, and a test fails if a route is added without being documented.
 
 | Method | Path                                             | Auth  | Purpose                                         |
 | ------ | ------------------------------------------------ | ----- | ----------------------------------------------- |
@@ -53,6 +57,7 @@ curl -s localhost:3000/shows/<showId>/seats | jq .summary
 | POST   | `/webhooks/payment`                              | HMAC  | Payment result from the (mock) gateway          |
 | GET    | `/health`                                        | none  | Postgres and Redis checks                       |
 | GET    | `/metrics`                                       | none* | Prometheus metrics (*token if `METRICS_TOKEN`)  |
+| GET    | `/docs`, `/openapi.json`                         | none  | Swagger UI and the OpenAPI 3.1 spec             |
 
 Errors always look like `{ "error": { "code", "message", "details?", "requestId" } }`.
 

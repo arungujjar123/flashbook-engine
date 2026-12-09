@@ -1,6 +1,7 @@
 import express from 'express';
 import { pinoHttp } from 'pino-http';
 import { config } from '@/config';
+import { docsRouter } from '@/docs/docs.router';
 import { logger } from '@/lib/logger';
 import { metricsMiddleware } from '@/lib/metrics';
 import { requestId } from '@/middleware/request-id';
@@ -37,6 +38,7 @@ export function createApp() {
 
   app.use('/health', healthRouter);
   app.use('/metrics', metricsRouter);
+  app.use(docsRouter);
   app.use('/auth', authRouter);
   app.use('/admin', adminRouter);
   app.use('/events', eventsRouter);
