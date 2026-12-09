@@ -6,7 +6,7 @@ import { idempotency } from '@/middleware/idempotency';
 import { bookingRateLimit } from '@/middleware/rate-limit';
 import * as bookings from './bookings.service';
 
-const createBookingSchema = z.object({ holdId: z.uuid() });
+export const createBookingSchema = z.object({ holdId: z.uuid() });
 
 /** Mounted at /bookings. */
 export const bookingsRouter = Router();
