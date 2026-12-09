@@ -22,6 +22,9 @@ export function Layout() {
           <NavLink to="/book" className={navClass}>
             Book
           </NavLink>
+          <NavLink to="/me" className={navClass}>
+            My bookings
+          </NavLink>
           <a href="/docs" className="ml-auto text-sm text-slate-300 hover:text-white">
             API docs ↗
           </a>

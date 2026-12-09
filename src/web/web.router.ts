@@ -6,7 +6,7 @@ import express, { Router } from 'express';
  * Paths the React app routes itself (web/src/App.tsx). Only these fall back to index.html,
  * so an unknown API path still gets the API's JSON 404 rather than the app's HTML.
  */
-export const UI_ROUTES = ['/', '/book', '/book/:showId'];
+export const UI_ROUTES = ['/', '/book', '/book/:showId', '/me'];
 
 export const DEFAULT_WEB_DIST = path.resolve(process.cwd(), 'web', 'dist');
 

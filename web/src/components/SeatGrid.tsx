@@ -11,18 +11,21 @@ const AVAILABLE: Record<Tier, string> = {
 interface Props {
   seats: Seat[];
   selected?: ReadonlySet<string>;
+  /** Seats in the visitor's own hold or booking. */
+  mine?: ReadonlySet<string>;
   onToggle?: (seat: Seat) => void;
 }
 
-function seatClass(seat: Seat, isSelected: boolean) {
+function seatClass(seat: Seat, isSelected: boolean, isMine: boolean) {
   if (isSelected) return 'bg-emerald-400 ring-2 ring-emerald-200 scale-110';
+  if (isMine && seat.status !== 'AVAILABLE') return 'bg-emerald-500 ring-2 ring-white';
   if (seat.status === 'HELD') return 'bg-white ring-2 ring-white/60 animate-pulse';
   if (seat.status === 'BOOKED') return 'bg-slate-700';
   return AVAILABLE[seat.tier];
 }
 
 /** Rows A–T, one button per seat, coloured by status (available seats by tier). */
-export const SeatGrid = memo(function SeatGrid({ seats, selected, onToggle }: Props) {
+export const SeatGrid = memo(function SeatGrid({ seats, selected, mine, onToggle }: Props) {
   const rows = useMemo(() => {
     const byRow = new Map<string, Seat[]>();
     for (const seat of seats) {
@@ -55,7 +58,7 @@ export const SeatGrid = memo(function SeatGrid({ seats, selected, onToggle }: Pr
                     title={`${seat.row}${seat.number} · ${seat.tier.toLowerCase()} · ${formatRupees(seat.pricePaise)} · ${seat.status.toLowerCase()}`}
                     aria-label={`Seat ${seat.row}${seat.number}, ${seat.status.toLowerCase()}`}
                     aria-pressed={isSelected}
-                    className={`h-4 w-4 rounded-sm transition duration-300 sm:h-5 sm:w-5 ${seatClass(seat, isSelected)} ${
+                    className={`h-4 w-4 rounded-sm transition duration-300 sm:h-5 sm:w-5 ${seatClass(seat, isSelected, mine?.has(seat.id) ?? false)} ${
                       clickable ? 'cursor-pointer' : 'cursor-default'
                     } ${seat.number === 13 ? 'ml-3' : ''}`}
                   />
